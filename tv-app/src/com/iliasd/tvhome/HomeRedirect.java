@@ -27,6 +27,8 @@ public class HomeRedirect extends AccessibilityService {
     String front = "";
     String homeClass = ""; // the launcher's home screen activity; its other screens (Settings, Your Apps) are left alone
     long lastStart;
+    long wakeUntil; // while WakeSpotify is giving Spotify time to start, don't bounce it
+    static final String SPOTIFY = "com.spotify.tv.android";
 
     final BroadcastReceiver homePressed = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -39,6 +41,7 @@ public class HomeRedirect extends AccessibilityService {
 
     // Used by WakeSpotify: bring the dashboard back after Spotify has had a few seconds to start.
     void returnToFullyIn(long ms) {
+        wakeUntil = SystemClock.elapsedRealtime() + ms + 500;
         h.postDelayed(new Runnable() { @Override public void run() { startFully(); } }, ms);
     }
 
@@ -62,6 +65,12 @@ public class HomeRedirect extends AccessibilityService {
         android.util.Log.i("TVHome", "window " + p + " / " + c);
         // Only activity windows change what's in front; views and dialogs inside an app don't.
         if (!c.contains(".") || c.startsWith("android.widget.") || c.startsWith("android.view.")) return;
+        // The dashboard starts lofi on Spotify in the background, and Spotify jumps to the front when
+        // playback starts. If Spotify came up straight over the dashboard, put the dashboard back.
+        if (SPOTIFY.equals(p) && FULLY.equals(front) && SystemClock.elapsedRealtime() > wakeUntil) {
+            android.util.Log.i("TVHome", "Spotify over dashboard, returning");
+            returnToFullyIn(1500);
+        }
         front = AMAZON_HOME.equals(p) && !isHomeScreen(c) ? "amazon-other" : p;
         if (AMAZON_HOME.equals(p) && isHomeScreen(c)) checkSoon();
     }
