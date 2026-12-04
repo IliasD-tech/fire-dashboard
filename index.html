@@ -593,21 +593,39 @@ function initSpotifyPlayer() {
   player.addListener("initialization_error", ({ message }) => setNow("Spotify player can't run here: " + message));
   player.connect();
 }
-window.onSpotifyWebPlaybackSDKReady = initSpotifyPlayer;
 
-async function startLofi() {
-  if (!deviceId) { setNow("Spotify not ready yet"); return; }
-  // Don't restart the playlist if it's already playing
-  const state = player ? await player.getCurrentState() : null;
-  if (state && !state.paused) return;
+
+// The browser player can't run on Fire TV (no DRM in Fully's browser), so the dashboard starts the
+// playlist on the TV's Spotify app through Spotify Connect and stays on screen with the visualizer.
+const SPOTIFY_WAKE = "intent:#Intent;launchFlags=0x10000000;component=com.iliasd.tvhome/.WakeSpotify;end";
+let wokeSpotifyAt = 0;
+async function spotifyApi(path, opts) {
   const t = await getSpotifyToken();
-  if (!t) { setNow("Reconnect Spotify to play music"); return; }
-  await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
-    method: "PUT", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
-    body: JSON.stringify({ context_uri: CONFIG.playlistUri })
-  });
-  setNow("Playing lofi");
+  if (!t) return null;
+  return fetch("https://api.spotify.com/v1" + path, { ...opts, headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" } });
 }
+async function startLofi() {
+  if (!spotifyRefresh && !spotifyToken) return;
+  try {
+    const st = await spotifyApi("/me/player");
+    if (st && st.status === 200) { const j = await st.json(); if (j.is_playing) { setNow("Playing lofi"); return; } }
+    const r = await spotifyApi("/me/player/devices");
+    if (!r || !r.ok) { setNow("Spotify unavailable"); return; }
+    const { devices } = await r.json();
+    const tv = devices.find(d => d.type === "TV") || devices.find(d => /tv|fire|tcl/i.test(d.name));
+    if (!tv) {
+      if (Date.now() - wokeSpotifyAt > 60000) { wokeSpotifyAt = Date.now(); setNow("Starting Spotify…"); location.href = SPOTIFY_WAKE; }
+      return;
+    }
+    await spotifyApi(`/me/player/shuffle?state=true&device_id=${tv.id}`, { method: "PUT" });
+    const p = await spotifyApi(`/me/player/play?device_id=${tv.id}`, { method: "PUT", body: JSON.stringify({ context_uri: CONFIG.playlistUri }) });
+    setNow(p && (p.ok || p.status === 204) ? "Playing lofi" : "Couldn't start Spotify");
+  } catch (e) { setNow("Spotify unavailable"); }
+}
+// After the helper brings the dashboard back from Spotify, try again while still idle.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && document.body.classList.contains("idle") && Date.now() - wokeSpotifyAt < 60000) setTimeout(startLofi, 1500);
+});
 
 /* ---------- Idle mode + visualizer ---------- */
 const canvas = document.getElementById("viz");
@@ -695,12 +713,7 @@ function showSpotifyConnect(msg) {
 handleSpotifyRedirect().then(async () => {
   // A saved sign-in that no longer works (expired, or replaced on another device) brings the button back.
   if ((spotifyRefresh || spotifyToken) && await getSpotifyToken()) {
-    setNow("Spotify connected, starting player…");
-    setTimeout(() => { if (!deviceId) setNow(window.Spotify ? "Spotify player can't start on this TV" : "Spotify player didn't load"); }, 20000);
-    const s = document.createElement("script");
-    s.onerror = () => setNow("Spotify player didn't load");
-    s.src = "https://sdk.scdn.co/spotify-player.js";
-    document.body.appendChild(s);
+    setNow("Spotify connected");
   } else {
     showSpotifyConnect("Spotify not connected");
   }

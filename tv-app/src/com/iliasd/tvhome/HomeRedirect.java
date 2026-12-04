@@ -22,6 +22,7 @@ public class HomeRedirect extends AccessibilityService {
     static final java.util.Set<String> IGNORED = new java.util.HashSet<>(java.util.Arrays.asList(
             "android", "com.android.systemui", "com.amazon.tv.ime"));
 
+    static HomeRedirect instance;
     final Handler h = new Handler(Looper.getMainLooper());
     String front = "";
     String homeClass = ""; // the launcher's home screen activity; its other screens (Settings, Your Apps) are left alone
@@ -36,7 +37,13 @@ public class HomeRedirect extends AccessibilityService {
         }
     };
 
+    // Used by WakeSpotify: bring the dashboard back after Spotify has had a few seconds to start.
+    void returnToFullyIn(long ms) {
+        h.postDelayed(new Runnable() { @Override public void run() { startFully(); } }, ms);
+    }
+
     @Override protected void onServiceConnected() {
+        instance = this;
         registerReceiver(homePressed, new IntentFilter("com.amazon.tv.launcher.HOME_PRESSED"));
         try {
             android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(
@@ -98,6 +105,7 @@ public class HomeRedirect extends AccessibilityService {
     @Override public void onInterrupt() { }
 
     @Override public void onDestroy() {
+        if (instance == this) instance = null;
         try { unregisterReceiver(homePressed); } catch (RuntimeException ignored) { }
         super.onDestroy();
     }
