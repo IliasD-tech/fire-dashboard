@@ -32,9 +32,7 @@ public class HomeRedirect extends AccessibilityService {
             android.util.Log.i("TVHome", "HOME_PRESSED broadcast, front=" + front);
             // Amazon's launcher also sends this when it opens its own Settings. Wait a moment and only
             // go home if one of Amazon's other screens didn't come up.
-            h.postDelayed(new Runnable() {
-                @Override public void run() { if (!"amazon-other".equals(front)) goHome(); }
-            }, 500);
+            checkSoon();
         }
     };
 
@@ -45,7 +43,8 @@ public class HomeRedirect extends AccessibilityService {
                     new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
             if (ri != null && ri.activityInfo != null) homeClass = ri.activityInfo.name;
         } catch (RuntimeException ignored) { }
-        goHome(); // service starts at boot
+        checkSoon(); // service starts at boot
+        h.postDelayed(new Runnable() { @Override public void run() { if (front.isEmpty() || AMAZON_HOME.equals(front)) goHome(); } }, 3000);
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
@@ -57,12 +56,22 @@ public class HomeRedirect extends AccessibilityService {
         // Only activity windows change what's in front; views and dialogs inside an app don't.
         if (!c.contains(".") || c.startsWith("android.widget.") || c.startsWith("android.view.")) return;
         front = AMAZON_HOME.equals(p) && !isHomeScreen(c) ? "amazon-other" : p;
-        if (AMAZON_HOME.equals(p) && isHomeScreen(c)) goHome();
+        if (AMAZON_HOME.equals(p) && isHomeScreen(c)) checkSoon();
     }
 
     boolean isHomeScreen(String c) {
         if (c.contains("Settings")) return false;
         return homeClass.isEmpty() ? c.contains("Home") : c.equals(homeClass) || c.contains("Home");
+    }
+
+    // Opening Amazon's Settings passes through its home screen for a moment. So wait, and only take over
+    // if the home screen is still what's showing.
+    final Runnable check = new Runnable() {
+        @Override public void run() { if (AMAZON_HOME.equals(front)) goHome(); }
+    };
+    void checkSoon() {
+        h.removeCallbacks(check);
+        h.postDelayed(check, 800);
     }
 
     void goHome() {
