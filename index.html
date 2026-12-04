@@ -10,22 +10,32 @@
   html, body { height: 100%; font-family: "Segoe UI", system-ui, sans-serif; color: var(--fg); overflow: hidden; }
   body { background: #1b2a44; transition: background 1.2s ease; }
   .bg-img { position: fixed; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.2s ease; z-index: 0; }
-  .bg-img.on { opacity: 0.55; }
-  .shade { position: fixed; inset: 0; background: linear-gradient(120deg, rgba(0,0,0,0.55), rgba(0,0,0,0.15)); z-index: 1; }
+  .bg-img.on { opacity: 1; }
+  .shade { position: fixed; inset: 0; background: linear-gradient(120deg, rgba(0,0,0,0.6), rgba(0,0,0,0.3)); z-index: 1; }
   #viz { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; opacity: 0; transition: opacity 1.5s ease; pointer-events: none; }
   body.idle #viz { opacity: 1; }
-  .wrap { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: top left; z-index: 3; display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto 1fr auto; gap: 28px; padding: 48px 56px; transition: opacity 1.5s ease; }
+  .wrap { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: top left; z-index: 3; display: grid; grid-template-columns: 0.9fr 1.3fr 1fr; grid-template-rows: auto 1fr auto auto; gap: 24px; padding: 40px 56px; transition: opacity 1.5s ease; }
   body.idle .wrap { opacity: 0; }
   header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; }
-  #clock { font-size: 96px; font-weight: 200; letter-spacing: -2px; line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,0.4); }
+  #clock { font-size: 88px; font-weight: 200; letter-spacing: -2px; line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,0.4); }
   #date { font-size: 28px; color: var(--muted); margin-top: 6px; }
-  #headline { font-size: 26px; color: var(--muted); text-align: right; max-width: 620px; }
-  .card { background: var(--card); backdrop-filter: blur(10px); border-radius: 22px; padding: 30px 34px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+  #headline { font-size: 26px; color: var(--muted); text-align: right; max-width: 980px; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+  #verse { font-size: 24px; font-style: italic; color: var(--fg); margin-top: 8px; line-height: 1.35; }
+  #verse-ref { font-size: 18px; color: var(--muted); margin-top: 4px; font-style: normal; }
+  #yt { grid-column: 1 / -1; }
+  #yt-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; align-items: start; }
+  .vid { background: none; border: 3px solid transparent; border-radius: 16px; padding: 0; text-align: left; color: var(--fg); font: inherit; cursor: pointer; outline: none; }
+  .vid:focus { border-color: #fff; }
+  .vid img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; display: block; background: rgba(0,0,0,0.4); }
+  .vid .vt { font-size: 19px; margin: 8px 6px 2px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .vid .vc { font-size: 16px; color: var(--muted); margin: 0 6px 6px; }
+  #date { text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+  .card { background: var(--card); backdrop-filter: blur(10px); border-radius: 22px; padding: 24px 30px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
   .label { font-size: 18px; text-transform: uppercase; letter-spacing: 3px; color: var(--muted); margin-bottom: 14px; }
-  #temp { font-size: 150px; font-weight: 200; line-height: 1; }
+  #temp { font-size: 96px; font-weight: 200; line-height: 1; }
   #cond { font-size: 34px; margin-top: 10px; }
   #range { font-size: 26px; color: var(--muted); margin-top: 6px; }
-  .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 26px; }
+  .days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
   .day { text-align: center; padding: 14px 6px; border-radius: 16px; background: rgba(255,255,255,0.07); }
   .day .n { font-size: 20px; color: var(--muted); }
   .day .i { font-size: 40px; margin: 6px 0; }
@@ -33,20 +43,68 @@
   .day .p { font-size: 16px; color: var(--muted); }
   #fuel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .stat { background: rgba(255,255,255,0.07); border-radius: 16px; padding: 18px; }
-  .stat .v { font-size: 54px; font-weight: 300; }
+  .stat .v { font-size: 44px; font-weight: 300; }
   .stat .k { font-size: 18px; color: var(--muted); margin-top: 4px; }
   #insight { font-size: 24px; margin-top: 18px; line-height: 1.35; }
   .bottom { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
   #apps { display: flex; gap: 14px; flex-wrap: wrap; }
-  #apps button, #spotify-btn { font: inherit; font-size: 22px; color: var(--fg); background: rgba(255,255,255,0.12); border: 2px solid transparent; border-radius: 16px; padding: 16px 26px; cursor: pointer; }
+  #apps button, #spotify-btn { font: inherit; font-size: 22px; color: var(--fg); background: rgba(10,12,20,0.6); border: 2px solid transparent; border-radius: 16px; padding: 16px 26px; cursor: pointer; }
   #apps button:focus, #spotify-btn:focus { outline: none; border-color: #fff; }
   #now { font-size: 22px; color: var(--muted); }
+  #weather-card, #today-card, #fuel-card { cursor: pointer; outline: none; border: 3px solid transparent; }
+  #weather-card:focus, #today-card:focus, #fuel-card:focus { border-color: rgba(255,255,255,0.85); }
+  .label .ok { float: right; text-transform: none; letter-spacing: 0; font-size: 16px; opacity: 0.8; }
+  .panel { position: absolute; inset: 0; z-index: 5; background: rgba(8,12,20,0.88); backdrop-filter: blur(14px); padding: 56px 72px; display: none; gap: 40px; }
+  .panel.open { display: grid; }
+  #cal-detail { grid-template-columns: 1.35fr 1fr; }
+  #fuel-detail { grid-template-columns: 1fr 1.15fr 0.95fr; }
+  .ptitle { font-size: 44px; font-weight: 300; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+  .ptitle .hint { margin: 0; }
+  .plist { overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+  .pday { font-size: 18px; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin: 14px 0 4px; }
+  .item { display: flex; gap: 18px; align-items: baseline; font: inherit; font-size: 26px; color: var(--fg); background: rgba(255,255,255,0.05); border: 3px solid transparent; border-radius: 14px; padding: 10px 16px; text-align: left; outline: none; cursor: pointer; }
+  .item:focus { border-color: #fff; background: rgba(255,255,255,0.14); }
+  .item .tm { color: var(--muted); min-width: 130px; font-size: 22px; }
+  .item .rt { margin-left: auto; color: var(--muted); font-size: 22px; white-space: nowrap; }
+  .item .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pside { background: rgba(255,255,255,0.07); border-radius: 22px; padding: 34px 38px; display: flex; flex-direction: column; gap: 14px; font-size: 26px; overflow: hidden; }
+  .pside h3 { font-size: 36px; font-weight: 400; margin: 0 0 6px; line-height: 1.2; }
+  .pside .m { color: var(--muted); }
+  .pside .foot { margin-top: auto; color: #85B7EB; }
+  .bar { height: 12px; background: rgba(255,255,255,0.15); border-radius: 6px; overflow: hidden; margin: 6px 0 16px; }
+  .bar > span { display: block; height: 100%; border-radius: 6px; }
+  .mrow { display: flex; justify-content: space-between; font-size: 24px; }
+  .chart { display: flex; align-items: flex-end; gap: 10px; height: 150px; margin-top: 10px; }
+  .chart div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 15px; color: var(--muted); gap: 4px; }
+  .chart i { display: block; width: 100%; background: #888780; border-radius: 6px 6px 0 0; min-height: 3px; }
+  .chart div.now i { background: #EF9F27; }
+  .hint { font-size: 18px; color: var(--muted); margin-top: 18px; }
+  #today-card { display: flex; flex-direction: column; overflow: hidden; }
+  .ev { display: flex; gap: 18px; font-size: 24px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .ev .tm { color: var(--muted); min-width: 140px; font-variant-numeric: tabular-nums; }
+  .ev.past { opacity: 0.45; }
+  .sub { font-size: 18px; text-transform: uppercase; letter-spacing: 3px; color: var(--muted); margin: 22px 0 8px; }
+  .todo { font-size: 24px; padding: 6px 0; }
+  .empty { font-size: 24px; color: var(--muted); padding: 8px 0; }
+  #credit { position: fixed; right: 14px; bottom: 8px; z-index: 4; font-size: 12px; color: rgba(255,255,255,0.6); text-shadow: 0 1px 2px #000; }
+  #detail { position: absolute; inset: 0; z-index: 5; background: rgba(8,12,20,0.82); backdrop-filter: blur(14px); padding: 60px 72px; display: none; flex-direction: column; gap: 34px; }
+  #detail.open { display: flex; }
+  .dtop { display: flex; justify-content: space-between; align-items: baseline; }
+  .dtop .big { font-size: 110px; font-weight: 200; }
+  .dtop .cond { font-size: 36px; margin-left: 24px; }
+  .hours { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; }
+  .hr { background: rgba(255,255,255,0.07); border-radius: 16px; text-align: center; padding: 14px 4px; font-size: 22px; }
+  .hr .h { color: var(--muted); font-size: 18px; } .hr .i { font-size: 32px; margin: 4px 0; } .hr .p { color: #85B7EB; font-size: 18px; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .fact { background: rgba(255,255,255,0.07); border-radius: 16px; padding: 20px 24px; }
+  .fact .k { font-size: 18px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; } .fact .v { font-size: 38px; margin-top: 6px; }
 </style>
 </head>
 <body>
 <div id="bg" class="bg-img"></div>
 <div class="shade"></div>
 <canvas id="viz"></canvas>
+<div id="credit"></div>
 
 <div class="wrap">
   <header>
@@ -54,22 +112,52 @@
       <div id="clock">--:--</div>
       <div id="date"></div>
     </div>
-    <div id="headline"></div>
+    <div id="headline"><div id="greet"></div><div id="verse"></div><div id="verse-ref"></div></div>
   </header>
 
-  <section class="card" id="weather-card">
+  <section class="card" id="weather-card" tabindex="0">
     <div class="label" id="loc"></div>
     <div id="temp">--°</div>
     <div id="cond">Loading weather…</div>
     <div id="range"></div>
     <div class="days" id="days"></div>
+    <div class="hint">Press OK for today's details</div>
   </section>
 
-  <section class="card" id="fuel-card">
-    <div class="label">Fuel</div>
+  <section class="card" id="today-card" tabindex="0">
+    <div class="label">Today <span class="ok">OK for the week</span></div>
+    <div id="events"><div class="empty">Loading your schedule…</div></div>
+    <div class="sub" id="todo-label">Reminders</div>
+    <div id="todos"><div class="empty">Coming soon</div></div>
+  </section>
+
+  <section class="card" id="fuel-card" tabindex="0">
+    <div class="label">Fuel <span class="ok">OK for details</span></div>
     <div id="fuel-grid"></div>
     <div id="insight"></div>
   </section>
+
+  <div class="panel" id="cal-detail">
+    <div><div class="ptitle"><span>This week</span><span class="hint">Back to close</span></div><div class="plist" id="cal-list"></div></div>
+    <div class="pside" id="cal-side"></div>
+  </div>
+
+  <div class="panel" id="fuel-detail">
+    <div><div class="ptitle"><span>Fuel today</span></div><div id="fuel-macros"></div><div class="pday">Last 7 days · calories</div><div class="chart" id="fuel-chart"></div></div>
+    <div><div class="ptitle"><span>&nbsp;</span><span class="hint">Back to close</span></div><div class="plist" id="fuel-list"></div></div>
+    <div class="pside" id="fuel-side"></div>
+  </div>
+
+  <section id="yt">
+    <div class="label">New from your subscriptions</div>
+    <div id="yt-row"></div>
+  </section>
+
+  <div id="detail">
+    <div class="dtop"><div><span class="big" id="d-temp">--°</span><span class="cond" id="d-cond"></span></div><div class="hint">Press Back to close</div></div>
+    <div class="hours" id="d-hours"></div>
+    <div class="facts" id="d-facts"></div>
+  </div>
 
   <div class="bottom">
     <div id="apps"></div>
@@ -78,6 +166,7 @@
 </div>
 
 <script>
+const START_HASH = location.hash; // read once: #k=... and #sp=... handoffs
 /* ============ CONFIG: edit these ============ */
 const CONFIG = {
   city: "Newark, DE",
@@ -93,11 +182,28 @@ const CONFIG = {
   // Fuel stats endpoint. The key is passed once as #k=... in the start URL and kept on the device.
   fuelUrl: "https://jqavoockhcufyjyxhutd.supabase.co/functions/v1/tv-dashboard-stats",
 
-  // Optional photo URLs per weather theme (photos you have rights to)
-  photos: { clear: "", cloudy: "", rain: "", snow: "", storm: "", fog: "" },
+  calendarUrl: "https://jqavoockhcufyjyxhutd.supabase.co/functions/v1/tv-dashboard-calendar",
+  youtubeUrl: "https://jqavoockhcufyjyxhutd.supabase.co/functions/v1/tv-dashboard-youtube",
+  youtubeComp: "com.amazon.firetv.youtube/dev.cobalt.app.MainActivity",
+
+  // Daily verse (World English Bible, public domain). Starts with 2 Corinthians 5:17 on Dec 4, 2026
+  // and moves to the next one every morning at 9.
+  verseStart: "2026-12-04",
+  verses: ["2 Corinthians 5:17", "Philippians 4:13", "Joshua 1:9", "Isaiah 40:31", "Jeremiah 29:11", "Proverbs 3:5-6", "Romans 8:28", "Psalm 46:1", "Matthew 11:28", "Philippians 4:6-7", "Isaiah 41:10", "Psalm 23:1", "Lamentations 3:22-23", "Romans 12:2", "Galatians 6:9", "Psalm 118:24", "2 Timothy 1:7", "Hebrews 11:1", "Colossians 3:23", "John 16:33", "Psalm 37:4", "Romans 15:13", "1 Corinthians 16:14", "Psalm 121:1-2", "Micah 6:8", "James 1:5", "Proverbs 16:3", "Psalm 27:1", "Ephesians 2:10", "Zephaniah 3:17"],
+
+  // Background photo per weather theme: Wikimedia Commons featured pictures, 3840px wide.
+  photos: {
+    clear:  { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Mount_Shasta%2C_Lake_Siskiyou%2C_SW_view.jpg/3840px-Mount_Shasta%2C_Lake_Siskiyou%2C_SW_view.jpg", credit: "Mount Shasta · Radomianin · CC BY-SA 4.0" },
+    cloudy: { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/D%C3%BClmen%2C_Buldern%2C_Schloss_Buldern_--_2015_--_0040-4.jpg/3840px-D%C3%BClmen%2C_Buldern%2C_Schloss_Buldern_--_2015_--_0040-4.jpg", credit: "Schloss Buldern · Dietmar Rabich · CC BY-SA 4.0" },
+    rain:   { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Rain_over_Holma_marina.jpg/3840px-Rain_over_Holma_marina.jpg", credit: "Rain over Holma marina · W.carter · CC0" },
+    snow:   { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/%D0%97%D0%B8%D0%BC%D0%BD%D0%B8%D0%B9_%D0%A2%D0%B0%D0%B3%D0%B0%D0%BD%D0%B0%D0%B9.jpg/3840px-%D0%97%D0%B8%D0%BC%D0%BD%D0%B8%D0%B9_%D0%A2%D0%B0%D0%B3%D0%B0%D0%BD%D0%B0%D0%B9.jpg", credit: "Winter Taganay · Евгений774 · CC BY-SA 4.0" },
+    storm:  { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg/3840px-Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg", credit: "Port-la-Nouvelle storm · Maxime Raynal · CC BY 2.0" },
+    fog:    { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Hommikune_udu_Kakerdaja_rabas.jpg/3840px-Hommikune_udu_Kakerdaja_rabas.jpg", credit: "Kakerdaja bog · Abrget47j · CC BY-SA 3.0" }
+  },
 
   // Streaming apps shown as buttons. Components verified on the Fire TV with adb.
   apps: [
+    { name: "YouTube",      comp: "com.amazon.firetv.youtube/dev.cobalt.app.MainActivity" },
     { name: "Netflix",      comp: "com.netflix.ninja/.MainActivity" },
     { name: "Disney+",      comp: "com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity" },
     { name: "Crunchyroll",  comp: "com.crunchyroll.crunchyroid/.splash.ui.SplashActivity" },
@@ -133,17 +239,25 @@ let currentTheme = "cloudy";
 function applyTheme(key) {
   currentTheme = key;
   document.body.style.background = THEMES[key].bg;
-  const img = CONFIG.photos[key];
+  const ph = CONFIG.photos[key];
   const bg = document.getElementById("bg");
-  if (img) { bg.style.backgroundImage = `url("${img}")`; bg.classList.add("on"); }
-  else bg.classList.remove("on");
+  if (ph && ph.url) {
+    const im = new Image();
+    im.onload = () => { bg.style.backgroundImage = `url("${ph.url}")`; bg.classList.add("on"); document.getElementById("credit").textContent = "Photo: " + ph.credit; };
+    im.src = ph.url;
+  } else { bg.classList.remove("on"); document.getElementById("credit").textContent = ""; }
 }
 async function loadWeather() {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}` +
-    `&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
+    `&current=temperature_2m,weather_code,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,visibility` +
+    `&hourly=temperature_2m,weather_code,precipitation_probability` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,precipitation_sum` +
+    `&wind_speed_unit=mph&precipitation_unit=inch` +
     `&temperature_unit=fahrenheit&timezone=${encodeURIComponent(CONFIG.timezone)}&forecast_days=4`;
   try {
     const d = await (await fetch(url)).json();
+    WX = d;
+    renderDetail();
     applyTheme(codeToTheme(d.current.weather_code));
     document.getElementById("loc").textContent = CONFIG.city;
     document.getElementById("temp").textContent = Math.round(d.current.temperature_2m) + "°";
@@ -167,6 +281,165 @@ async function loadWeather() {
   }
 }
 
+/* ---------- Weather detail (OK on the weather card) ---------- */
+let WX = null, AQI = null;
+const dirName = (deg) => ["N","NE","E","SE","S","SW","W","NW"][Math.round(deg / 45) % 8];
+const hm = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const uvWord = (u) => u < 3 ? "low" : u < 6 ? "moderate" : u < 8 ? "high" : "very high";
+const aqiWord = (a) => a <= 50 ? "good" : a <= 100 ? "moderate" : a <= 150 ? "unhealthy for some" : "unhealthy";
+async function loadAqi() {
+  try {
+    const j = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=us_aqi&timezone=${encodeURIComponent(CONFIG.timezone)}`)).json();
+    AQI = j.current && j.current.us_aqi; renderDetail();
+  } catch (e) {}
+}
+function renderDetail() {
+  if (!WX) return;
+  const c = WX.current, dl = WX.daily, h = WX.hourly;
+  document.getElementById("d-temp").textContent = Math.round(c.temperature_2m) + "°";
+  document.getElementById("d-cond").textContent = `${codeToText(c.weather_code)} · feels like ${Math.round(c.apparent_temperature)}°`;
+  const now = Date.now();
+  let start = h.time.findIndex(t => new Date(t).getTime() >= now - 3600000);
+  if (start < 0) start = 0;
+  let hours = "";
+  for (let i = 0; i < 12; i++) {
+    const j = start + i * 2; if (j >= h.time.length) break;
+    const lab = new Date(h.time[j]).toLocaleTimeString("en-US", { hour: "numeric" }).replace(" ", "").toLowerCase();
+    hours += `<div class="hr"><div class="h">${i === 0 ? "Now" : lab}</div><div class="i">${THEMES[codeToTheme(h.weather_code[j])].icon}</div><div>${Math.round(h.temperature_2m[j])}°</div><div class="p">${h.precipitation_probability[j]}%</div></div>`;
+  }
+  document.getElementById("d-hours").innerHTML = hours;
+  const vis = c.visibility != null ? Math.round(c.visibility / 1609) + " mi" : "—";
+  const facts = [
+    ["Wind", `${Math.round(c.wind_speed_10m)} mph ${dirName(c.wind_direction_10m)}`],
+    ["Humidity", `${c.relative_humidity_2m}%`],
+    ["UV index", `${Math.round(dl.uv_index_max[0])} ${uvWord(dl.uv_index_max[0])}`],
+    ["Air quality", AQI != null ? `${AQI} ${aqiWord(AQI)}` : "—"],
+    ["Sunrise", hm(dl.sunrise[0])], ["Sunset", hm(dl.sunset[0])],
+    ["Rain total", `${dl.precipitation_sum[0].toFixed(2)} in`], ["Visibility", vis]
+  ];
+  document.getElementById("d-facts").innerHTML = facts.map(([k, v]) => `<div class="fact"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+}
+/* ---------- Detail panels (OK opens, Back closes) ---------- */
+let openPanelEl = null, panelReturn = null;
+function openPanel(id, from, render) {
+  if (openPanelEl) return;
+  if (render) render();
+  openPanelEl = document.getElementById(id); panelReturn = from;
+  openPanelEl.classList.add("open");
+  history.pushState({ panel: id }, "");
+  const first = openPanelEl.querySelector(".item"); if (first) first.focus();
+}
+function closePanel() { if (!openPanelEl) return; openPanelEl.classList.remove("open"); openPanelEl = null; if (panelReturn) panelReturn.focus(); }
+addEventListener("popstate", () => closePanel());
+addEventListener("keydown", (e) => {
+  if (!openPanelEl) return;
+  if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); history.back(); return; }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const items = [...openPanelEl.querySelectorAll(".item")]; if (!items.length) return;
+    e.preventDefault();
+    const i = items.indexOf(document.activeElement);
+    const n = Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+    items[n].focus(); items[n].scrollIntoView({ block: "nearest" });
+  }
+}, true);
+function bindCard(cardId, panelId, render) {
+  const c = document.getElementById(cardId);
+  const go = () => openPanel(panelId, c, render);
+  c.addEventListener("click", go);
+  c.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+}
+const openDetail = () => openPanel("detail", document.getElementById("weather-card"));
+bindCard("weather-card", "detail");
+
+/* ---------- Daily verse ---------- */
+async function loadVerse() {
+  const now = new Date();
+  const ny = new Date(now.toLocaleString("en-US", { timeZone: CONFIG.timezone }));
+  const shifted = new Date(ny.getTime() - 9 * 3600000); // the verse changes at 9 AM
+  const day = Math.floor((Date.UTC(shifted.getFullYear(), shifted.getMonth(), shifted.getDate()) - Date.parse(CONFIG.verseStart + "T00:00:00Z")) / 86400000);
+  const ref = CONFIG.verses[((Math.max(day, 0) % CONFIG.verses.length) + CONFIG.verses.length) % CONFIG.verses.length];
+  if (loadVerse.ref === ref) return;
+  try {
+    const j = await (await fetch(`https://bible-api.com/${encodeURIComponent(ref)}?translation=web`)).json();
+    if (!j.text) return;
+    document.getElementById("verse").textContent = `“${j.text.replace(/\s+/g, " ").trim()}”`;
+    document.getElementById("verse-ref").textContent = `${j.reference} (WEB)`;
+    loadVerse.ref = ref;
+  } catch (e) {}
+}
+
+/* ---------- YouTube subscriptions ---------- */
+function ago(iso) {
+  const h = (Date.now() - Date.parse(iso)) / 3600000;
+  if (h < 1) return "just now"; if (h < 24) return `${Math.floor(h)}h ago`;
+  const d = Math.floor(h / 24); return d === 1 ? "1 day ago" : d < 7 ? `${d} days ago` : `${Math.floor(d / 7)}w ago`;
+}
+async function loadYouTube() {
+  const row = document.getElementById("yt-row");
+  if (!FUEL_KEY) return;
+  try {
+    const r = await fetch(`${CONFIG.youtubeUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const { videos } = await r.json();
+    row.innerHTML = videos.slice(0, 5).map(v => `<button class="vid" data-id="${esc(v.id)}"><img src="${esc(v.thumb)}" alt=""><div class="vt">${esc(v.title)}</div><div class="vc">${esc(v.channel)} · ${ago(v.published)}</div></button>`).join("");
+    row.querySelectorAll(".vid").forEach(b => b.onclick = () => {
+      location.href = `intent://www.youtube.com/watch?v=${b.dataset.id}#Intent;scheme=https;action=android.intent.action.VIEW;launchFlags=0x10000000;component=${CONFIG.youtubeComp};end`;
+    });
+  } catch (e) { row.innerHTML = `<div class="empty">YouTube unavailable</div>`; }
+}
+
+/* ---------- Calendar ---------- */
+let CAL = null;
+function untilText(iso) {
+  const m = Math.round((Date.parse(iso) - Date.now()) / 60000);
+  if (m <= 0) return "";
+  if (m < 60) return `Starts in ${m} min`;
+  const h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d >= 1 ? `Starts in ${d} day${d > 1 ? "s" : ""}` : `Starts in ${h}h ${m % 60}m`;
+}
+function renderCalDetail() {
+  const list = document.getElementById("cal-list"), side = document.getElementById("cal-side");
+  const week = (CAL && CAL.week) || [];
+  if (!week.length) { list.innerHTML = `<div class="empty">Nothing on the calendar this week</div>`; side.innerHTML = ""; return; }
+  let html = "", last = "";
+  week.forEach((e, i) => {
+    if (e.day !== last) { html += `<div class="pday">${esc(e.dateLabel)}</div>`; last = e.day; }
+    html += `<button class="item" data-i="${i}"><span class="tm">${esc(e.time)}</span><span class="nm">${esc(e.title)}</span></button>`;
+  });
+  list.innerHTML = html;
+  const show = (e) => {
+    const dur = e.minutes ? (e.minutes >= 60 ? `${Math.floor(e.minutes / 60)}h${e.minutes % 60 ? " " + (e.minutes % 60) + "m" : ""}` : `${e.minutes} min`) : "";
+    side.innerHTML = `<h3>${esc(e.title)}</h3><div>${esc(e.dateLabel)}</div>` +
+      `<div>${e.allDay ? "All day" : `${esc(e.time)} – ${esc(e.endTime)}${dur ? " · " + dur : ""}`}</div>` +
+      (e.where ? `<div class="m">${esc(e.where)}</div>` : "") +
+      `<div class="m">Calendar: ${esc(e.cal)}</div>` +
+      (e.notes ? `<div class="m" style="font-size:22px">${esc(e.notes)}</div>` : "") +
+      `<div class="foot">${e.past ? "Already ended" : esc(untilText(e.startIso))}</div>`;
+  };
+  list.querySelectorAll(".item").forEach(b => { const e = week[+b.dataset.i]; b.addEventListener("focus", () => show(e)); b.addEventListener("click", () => show(e)); });
+  show(week[0]);
+}
+bindCard("today-card", "cal-detail", renderCalDetail);
+bindCard("fuel-card", "fuel-detail", renderFuelDetail);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function loadCalendar() {
+  const box = document.getElementById("events");
+  if (!FUEL_KEY) { box.innerHTML = `<div class="empty">Calendar not linked on this screen</div>`; return; }
+  try {
+    const r = await fetch(`${CONFIG.calendarUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const c = await r.json();
+    CAL = c;
+    let html = c.today.length
+      ? c.today.slice(0, 7).map(e => `<div class="ev${e.past ? " past" : ""}"><span class="tm">${esc(e.time)}</span><span>${esc(e.title)}</span></div>`).join("")
+      : `<div class="empty">Nothing on the calendar today</div>`;
+    if (c.today.length < 4 && c.upcoming.length) {
+      html += `<div class="sub">Coming up</div>` + c.upcoming.slice(0, 4 - Math.min(c.today.length, 3)).map(e => `<div class="ev"><span class="tm">${esc(e.weekday)} ${esc(e.time)}</span><span>${esc(e.title)}</span></div>`).join("");
+    }
+    box.innerHTML = html;
+  } catch (e) { box.innerHTML = `<div class="empty">Calendar unavailable</div>`; }
+}
+
 /* ---------- Clock ---------- */
 function tick() {
   const now = new Date();
@@ -174,13 +447,38 @@ function tick() {
   document.getElementById("clock").textContent = now.toLocaleTimeString("en-US", { ...o, hour: "numeric", minute: "2-digit" });
   document.getElementById("date").textContent = now.toLocaleDateString("en-US", { ...o, weekday: "long", month: "long", day: "numeric" });
   const h = Number(now.toLocaleString("en-US", { ...o, hour: "numeric", hour12: false }));
-  document.getElementById("headline").textContent = h < 12 ? "Good morning, Ilias" : h < 17 ? "Good afternoon, Ilias" : "Good evening, Ilias";
+  document.getElementById("greet").textContent = h < 12 ? "Good morning, Ilias" : h < 17 ? "Good afternoon, Ilias" : "Good evening, Ilias";
 }
 
 /* ---------- Fuel ---------- */
 const statBox = (v, k) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+let FUEL = null;
+function renderFuelDetail() {
+  const f = FUEL;
+  const macros = document.getElementById("fuel-macros"), chart = document.getElementById("fuel-chart"), list = document.getElementById("fuel-list"), side = document.getElementById("fuel-side");
+  if (!f) { macros.innerHTML = `<div class="empty">Fuel data unavailable</div>`; list.innerHTML = side.innerHTML = chart.innerHTML = ""; return; }
+  const bar = (label, v, g, unit, color) => `<div class="mrow"><span>${label}</span><span>${v}${unit} / ${g}${unit}</span></div><div class="bar"><span style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:${color}"></span></div>`;
+  macros.innerHTML = bar("Calories", f.caloriesToday, f.calGoal, "", "#EF9F27") + bar("Protein", f.proteinToday, f.proteinGoal, "g", "#5DCAA5") + bar("Carbs", f.carbsToday, f.carbGoal, "g", "#85B7EB") + bar("Fat", f.fatToday, f.fatGoal, "g", "#ED93B1");
+  const max = Math.max(1, ...f.week.map(d => d.calories));
+  chart.innerHTML = f.week.map((d, i) => `<div class="${i === f.week.length - 1 ? "now" : ""}"><span>${d.calories || ""}</span><i style="height:${d.calories / max * 100}%"></i><span>${esc(d.weekday)}</span></div>`).join("");
+  let html = `<div class="pday">Meals today</div>`;
+  html += f.meals.length ? f.meals.map((m, i) => `<button class="item" data-k="m${i}"><span class="nm">${esc(m.name)}</span><span class="rt">${m.calories} cal</span></button>`).join("") : `<div class="empty">No meals logged yet today</div>`;
+  html += `<div class="pday">Workouts this week</div>`;
+  html += f.workouts.length ? f.workouts.map((w, i) => `<button class="item" data-k="w${i}"><span class="nm">${esc(w.weekday)} · ${w.exercises.length} exercises</span></button>`).join("") : `<div class="empty">No workouts logged this week</div>`;
+  list.innerHTML = html;
+  const weightLine = f.weight != null ? `<div class="m" style="margin-top:auto">Weight ${f.weight}${f.weightChange30 != null ? ` · ${f.weightChange30 > 0 ? "+" : ""}${f.weightChange30} in 30 days` : ""}</div>` : `<div class="m" style="margin-top:auto">${esc(f.insight)}</div>`;
+  const showMeal = (m) => side.innerHTML = `<h3>${esc(m.name)}</h3><div class="m">${esc(m.time || "")}${m.serving ? " · " + esc(m.serving) : ""}</div><div>${m.calories} cal</div><div>Protein ${m.protein}g</div><div>Carbs ${m.carbs}g</div><div>Fat ${m.fat}g</div>` + weightLine;
+  const showWorkout = (w) => side.innerHTML = `<h3>${esc(w.weekday)} workout</h3>` + w.exercises.slice(0, 8).map(x => `<div style="font-size:23px">${esc(x.name)} <span class="m">${x.sets.length ? esc(x.sets.length + " sets · " + x.sets[0]) : esc(x.notes)}</span></div>`).join("") + weightLine;
+  list.querySelectorAll(".item").forEach(b => {
+    const k = b.dataset.k, idx = +k.slice(1);
+    const fn = () => k[0] === "m" ? showMeal(f.meals[idx]) : showWorkout(f.workouts[idx]);
+    b.addEventListener("focus", fn); b.addEventListener("click", fn);
+  });
+  if (f.meals.length) showMeal(f.meals[0]); else if (f.workouts.length) showWorkout(f.workouts[0]); else side.innerHTML = `<div class="m">${esc(f.insight)}</div>`;
+}
+
 function fuelKey() {
-  const m = location.hash.match(/k=([^&]+)/);
+  const m = START_HASH.match(/k=([^&]+)/);
   if (m) { try { localStorage.setItem("fuel_key", m[1]); } catch (e) {} history.replaceState({}, "", location.pathname + location.search); return m[1]; }
   try { return localStorage.getItem("fuel_key"); } catch (e) { return null; }
 }
@@ -193,6 +491,7 @@ async function loadFuel() {
     const r = await fetch(`${CONFIG.fuelUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     const f = await r.json();
+    FUEL = f;
     grid.innerHTML =
       statBox(f.streak, "Day streak") +
       statBox(f.workoutsThisWeek, "Workouts this week") +
@@ -211,7 +510,9 @@ function buildApps() {
     const b = document.createElement("button");
     b.textContent = app.name;
     b.onclick = () => {
-      location.href = `intent:#Intent;launchFlags=0x10000000;component=${app.comp};end`;
+      location.href = app.comp
+        ? `intent:#Intent;launchFlags=0x10000000;component=${app.comp};end`
+        : `intent:#Intent;action=android.intent.action.MAIN;launchFlags=0x10000000;package=${app.pkg};end`;
     };
     wrap.appendChild(b);
   });
@@ -219,7 +520,13 @@ function buildApps() {
 
 /* ============ Spotify (PKCE + Web Playback SDK) ============ */
 const SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state";
-const REDIRECT_URI = location.origin + location.pathname;
+const REDIRECT_URI = "https://iliasd-tech.github.io/fire-dashboard/"; // must match the Spotify app setting exactly
+(function spotifyHandoff() {
+  const m = START_HASH.match(/sp=([^&]+)/);
+  if (!m) return;
+  try { localStorage.setItem("sp_refresh", decodeURIComponent(m[1])); localStorage.removeItem("sp_access"); localStorage.setItem("sp_expiry", "0"); } catch (e) {}
+  history.replaceState({}, "", location.pathname + location.search);
+})();
 let spotifyToken = localStorage.getItem("sp_access");
 let spotifyRefresh = localStorage.getItem("sp_refresh");
 let spotifyExpiry = Number(localStorage.getItem("sp_expiry") || 0);
@@ -367,7 +674,11 @@ setTimeout(fit, 500); setTimeout(fit, 2000);
 buildApps();
 tick(); setInterval(tick, 1000);
 loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
-loadFuel(); setInterval(loadFuel, 10 * 60 * 1000);
+loadFuel(); setInterval(loadFuel, 2 * 60 * 1000);
+loadCalendar(); setInterval(loadCalendar, 5 * 60 * 1000);
+loadYouTube(); setInterval(loadYouTube, 15 * 60 * 1000);
+loadVerse(); setInterval(loadVerse, 5 * 60 * 1000);
+loadAqi(); setInterval(loadAqi, 30 * 60 * 1000);
 resetIdle();
 handleSpotifyRedirect().then(() => {
   if (!spotifyRefresh && !spotifyToken) setNow("");
