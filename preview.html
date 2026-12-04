@@ -175,7 +175,8 @@ const CONFIG = {
   lat: 39.6837,
   lon: -75.7497,
   timezone: "America/New_York",
-  idleMs: 5 * 60 * 1000,
+  idleMs: 20 * 1000,
+  sleepMs: 100 * 1000, // no button presses for this long: pause music and turn the TV off
 
   // Spotify (from developer.spotify.com/dashboard)
   spotifyClientId: "e84b656535cb4dc99ed0b5f8fc2a3547",
@@ -607,6 +608,12 @@ async function spotifyApi(path, opts) {
   if (!t) return null;
   return fetch("https://api.spotify.com/v1" + path, { ...opts, headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" } });
 }
+let lofiOn = false; // true only when the dashboard started the music, so your own listening is left alone
+async function pauseLofi() {
+  if (!lofiOn) return;
+  lofiOn = false;
+  try { await spotifyApi("/me/player/pause", { method: "PUT" }); setNow("Spotify connected"); } catch (e) { }
+}
 async function startLofi() {
   if (!spotifyRefresh && !spotifyToken) return;
   try {
@@ -625,7 +632,9 @@ async function startLofi() {
     }
     await spotifyApi(`/me/player/shuffle?state=true&device_id=${tv.id}`, { method: "PUT" });
     const p = await spotifyApi(`/me/player/play?device_id=${tv.id}`, { method: "PUT", body: JSON.stringify({ context_uri: CONFIG.playlistUri }) });
-    setNow(p && (p.ok || p.status === 204) ? "Playing lofi" : "Couldn't start Spotify (" + (p ? p.status : "?") + ", " + devices.length + " devices)");
+    const ok = p && (p.ok || p.status === 204);
+    setNow(ok ? "Playing lofi" : "Couldn't start Spotify (" + (p ? p.status : "?") + ", " + devices.length + " devices)");
+    if (ok) { lofiOn = true; if (!document.body.classList.contains("idle")) pauseLofi(); }
   } catch (e) { setNow("Spotify unavailable"); }
 }
 // After the helper brings the dashboard back from Spotify, try again while still idle.
@@ -665,7 +674,10 @@ function drawViz(ts) {
   ctx.beginPath(); ctx.arc(w / 2, h / 2, r * 2, 0, Math.PI * 2); ctx.fill();
   requestAnimationFrame(drawViz);
 }
+const TV_SLEEP = "intent:#Intent;launchFlags=0x10000000;component=com.iliasd.tvhome/.GoToSleep;end";
+let lastInput = Date.now(), asleep = false;
 function enterIdle() {
+  if (asleep) return; // TV was put to sleep; wait for a button press before playing again
   document.body.classList.add("idle");
   if (!vizRunning) { vizRunning = true; requestAnimationFrame(drawViz); }
   startLofi();
@@ -673,8 +685,18 @@ function enterIdle() {
 function exitIdle() {
   document.body.classList.remove("idle");
   vizRunning = false;
+  pauseLofi();
 }
+function goToSleep() {
+  asleep = true;
+  clearTimeout(idleTimer);
+  if (document.body.classList.contains("idle")) exitIdle(); else pauseLofi();
+  setTimeout(() => { location.href = TV_SLEEP; }, 1500); // give the pause a moment to reach Spotify
+}
+setInterval(() => { if (!asleep && Date.now() - lastInput > CONFIG.sleepMs) goToSleep(); }, 30000);
 function resetIdle() {
+  lastInput = Date.now();
+  asleep = false;
   if (document.body.classList.contains("idle")) exitIdle();
   clearTimeout(idleTimer);
   idleTimer = setTimeout(enterIdle, CONFIG.idleMs);
