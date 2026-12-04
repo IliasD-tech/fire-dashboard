@@ -28,7 +28,13 @@ public class HomeRedirect extends AccessibilityService {
     long lastStart;
 
     final BroadcastReceiver homePressed = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { goHome(); }
+        @Override public void onReceive(Context c, Intent i) {
+            // Amazon's launcher also sends this when it opens its own Settings. Wait a moment and only
+            // go home if one of Amazon's other screens didn't come up.
+            h.postDelayed(new Runnable() {
+                @Override public void run() { if (!"amazon-other".equals(front)) goHome(); }
+            }, 500);
+        }
     };
 
     @Override protected void onServiceConnected() {
