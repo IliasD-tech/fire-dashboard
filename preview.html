@@ -23,7 +23,7 @@
   #verse { font-size: 24px; font-style: italic; color: var(--fg); margin-top: 8px; line-height: 1.35; }
   #verse-ref { font-size: 18px; color: var(--muted); margin-top: 4px; font-style: normal; }
   #yt { grid-column: 1 / -1; }
-  #yt-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+  #yt-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; align-items: start; }
   .vid { background: none; border: 3px solid transparent; border-radius: 16px; padding: 0; text-align: left; color: var(--fg); font: inherit; cursor: pointer; outline: none; }
   .vid:focus { border-color: #fff; }
   .vid img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; display: block; background: rgba(0,0,0,0.4); }
@@ -148,7 +148,7 @@ const CONFIG = {
 
   calendarUrl: "https://jqavoockhcufyjyxhutd.supabase.co/functions/v1/tv-dashboard-calendar",
   youtubeUrl: "https://jqavoockhcufyjyxhutd.supabase.co/functions/v1/tv-dashboard-youtube",
-  youtubePkg: "com.amazon.firetv.youtube",
+  youtubeComp: "com.amazon.firetv.youtube/dev.cobalt.app.MainActivity",
 
   // Daily verse (World English Bible, public domain). Starts with 2 Corinthians 5:17 on Dec 4, 2026
   // and moves to the next one every morning at 9.
@@ -167,7 +167,7 @@ const CONFIG = {
 
   // Streaming apps shown as buttons. Components verified on the Fire TV with adb.
   apps: [
-    { name: "YouTube",      pkg: "com.amazon.firetv.youtube" },
+    { name: "YouTube",      comp: "com.amazon.firetv.youtube/dev.cobalt.app.MainActivity" },
     { name: "Netflix",      comp: "com.netflix.ninja/.MainActivity" },
     { name: "Disney+",      comp: "com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity" },
     { name: "Crunchyroll",  comp: "com.crunchyroll.crunchyroid/.splash.ui.SplashActivity" },
@@ -323,7 +323,7 @@ async function loadYouTube() {
     const { videos } = await r.json();
     row.innerHTML = videos.slice(0, 5).map(v => `<button class="vid" data-id="${esc(v.id)}"><img src="${esc(v.thumb)}" alt=""><div class="vt">${esc(v.title)}</div><div class="vc">${esc(v.channel)} · ${ago(v.published)}</div></button>`).join("");
     row.querySelectorAll(".vid").forEach(b => b.onclick = () => {
-      location.href = `intent://www.youtube.com/watch?v=${b.dataset.id}#Intent;scheme=https;action=android.intent.action.VIEW;launchFlags=0x10000000;package=${CONFIG.youtubePkg};end`;
+      location.href = `intent://www.youtube.com/watch?v=${b.dataset.id}#Intent;scheme=https;action=android.intent.action.VIEW;launchFlags=0x10000000;component=${CONFIG.youtubeComp};end`;
     });
   } catch (e) { row.innerHTML = `<div class="empty">YouTube unavailable</div>`; }
 }
