@@ -590,6 +590,7 @@ function initSpotifyPlayer() {
   player.addListener("authentication_error", () => showSpotifyConnect("Reconnect Spotify"));
   player.addListener("account_error", () => setNow("Spotify needs Premium."));
   player.addListener("playback_error", e => console.warn(e));
+  player.addListener("initialization_error", ({ message }) => setNow("Spotify player can't run here: " + message));
   player.connect();
 }
 window.onSpotifyWebPlaybackSDKReady = initSpotifyPlayer;
@@ -694,11 +695,14 @@ function showSpotifyConnect(msg) {
 handleSpotifyRedirect().then(async () => {
   // A saved sign-in that no longer works (expired, or replaced on another device) brings the button back.
   if ((spotifyRefresh || spotifyToken) && await getSpotifyToken()) {
+    setNow("Spotify connected, starting player…");
+    setTimeout(() => { if (!deviceId) setNow(window.Spotify ? "Spotify player can't start on this TV" : "Spotify player didn't load"); }, 20000);
     const s = document.createElement("script");
+    s.onerror = () => setNow("Spotify player didn't load");
     s.src = "https://sdk.scdn.co/spotify-player.js";
     document.body.appendChild(s);
   } else {
-    showSpotifyConnect("");
+    showSpotifyConnect("Spotify not connected");
   }
 });
 </script>
