@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 SDK=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
 BTV=$(ls "$SDK/build-tools" | sort -V | tail -1); BT=$SDK/build-tools/$BTV
-PLAT=$(ls "$SDK/platforms" | sort -V | tail -1); JAR=$SDK/platforms/$PLAT/android.jar
+PLAT=android-34; [ -d "$SDK/platforms/$PLAT" ] || PLAT=$(ls "$SDK/platforms" | grep -v -e beta -e ext | sort -V | tail -1); JAR=$SDK/platforms/$PLAT/android.jar
 echo "Using build-tools $BTV, $PLAT"
 rm -rf out; mkdir -p out/classes out/dex
 "$BT/aapt2" compile --dir res -o out/res.zip

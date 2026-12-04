@@ -50,7 +50,9 @@ public class HomeRedirect extends AccessibilityService {
         startFully();
         // Fire OS can hold app starts for a few seconds after Home. Try again while Amazon's screen is up.
         for (long d : new long[]{700, 1800, 3500, 5600}) {
-            h.postDelayed(() -> { if (AMAZON_HOME.equals(front)) startFully(); }, d);
+            h.postDelayed(new Runnable() {
+                @Override public void run() { if (AMAZON_HOME.equals(front)) startFully(); }
+            }, d);
         }
     }
 
