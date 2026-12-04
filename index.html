@@ -207,7 +207,7 @@ function buildApps() {
     b.textContent = app.name;
     b.onclick = () => {
       if (window.fully && fully.startApplication) fully.startApplication(app.pkg);
-      else alert(`Would launch ${app.pkg}`);
+      else setNow(`Launch ${app.name} (needs Fully Kiosk)`);
     };
     wrap.appendChild(b);
   });
@@ -284,9 +284,12 @@ function initSpotifyPlayer() {
 window.onSpotifyWebPlaybackSDKReady = initSpotifyPlayer;
 
 async function startLofi() {
-  if (!deviceId) return;
+  if (!deviceId) { setNow("Spotify not ready yet"); return; }
+  // Don't restart the playlist if it's already playing
+  const state = player ? await player.getCurrentState() : null;
+  if (state && !state.paused) return;
   const t = await getSpotifyToken();
-  if (!t) return;
+  if (!t) { setNow("Reconnect Spotify to play music"); return; }
   await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
     method: "PUT", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
     body: JSON.stringify({ context_uri: CONFIG.playlistUri })
