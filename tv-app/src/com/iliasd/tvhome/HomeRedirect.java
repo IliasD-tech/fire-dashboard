@@ -24,6 +24,7 @@ public class HomeRedirect extends AccessibilityService {
 
     final Handler h = new Handler(Looper.getMainLooper());
     String front = "";
+    String homeClass = ""; // the launcher's home screen activity; its other screens (Settings, Your Apps) are left alone
     long lastStart;
 
     final BroadcastReceiver homePressed = new BroadcastReceiver() {
@@ -32,6 +33,11 @@ public class HomeRedirect extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         registerReceiver(homePressed, new IntentFilter("com.amazon.tv.launcher.HOME_PRESSED"));
+        try {
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(
+                    new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
+            if (ri != null && ri.activityInfo != null) homeClass = ri.activityInfo.name;
+        } catch (RuntimeException ignored) { }
         goHome(); // service starts at boot
     }
 
@@ -39,8 +45,16 @@ public class HomeRedirect extends AccessibilityService {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.getPackageName() == null) return;
         String p = e.getPackageName().toString();
         if (IGNORED.contains(p)) return;
-        front = p;
-        if (AMAZON_HOME.equals(p)) goHome();
+        String c = e.getClassName() == null ? "" : e.getClassName().toString();
+        // Only activity windows change what's in front; views and dialogs inside an app don't.
+        if (!c.contains(".") || c.startsWith("android.widget.") || c.startsWith("android.view.")) return;
+        front = AMAZON_HOME.equals(p) && !isHomeScreen(c) ? "amazon-other" : p;
+        if (AMAZON_HOME.equals(p) && isHomeScreen(c)) goHome();
+    }
+
+    boolean isHomeScreen(String c) {
+        if (c.contains("Settings")) return false;
+        return homeClass.isEmpty() ? c.contains("Home") : c.equals(homeClass) || c.contains("Home");
     }
 
     void goHome() {
