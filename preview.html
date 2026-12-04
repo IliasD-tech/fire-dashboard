@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
+<style>
+  :root { --fg: #fff; --muted: rgba(255,255,255,0.75); --card: rgba(10,12,20,0.45); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: "Segoe UI", system-ui, sans-serif; color: var(--fg); overflow: hidden; }
+  body { background: #1b2a44; transition: background 1.2s ease; }
+  .bg-img { position: fixed; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.2s ease; z-index: 0; }
+  .bg-img.on { opacity: 1; }
+  .shade { position: fixed; inset: 0; background: linear-gradient(120deg, rgba(0,0,0,0.55), rgba(0,0,0,0.15)); z-index: 1; }
+  #viz { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; opacity: 0; transition: opacity 1.5s ease; pointer-events: none; }
+  body.idle #viz { opacity: 1; }
+  .wrap { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: top left; z-index: 3; display: grid; grid-template-columns: 0.9fr 1.3fr 1fr; grid-template-rows: auto 1fr auto; gap: 28px; padding: 48px 56px; transition: opacity 1.5s ease; }
+  body.idle .wrap { opacity: 0; }
+  header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; }
+  #clock { font-size: 96px; font-weight: 200; letter-spacing: -2px; line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,0.4); }
+  #date { font-size: 28px; color: var(--muted); margin-top: 6px; }
+  #headline { font-size: 26px; color: var(--muted); text-align: right; max-width: 620px; }
+  .card { background: var(--card); backdrop-filter: blur(10px); border-radius: 22px; padding: 30px 34px; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+  .label { font-size: 18px; text-transform: uppercase; letter-spacing: 3px; color: var(--muted); margin-bottom: 14px; }
+  #temp { font-size: 120px; font-weight: 200; line-height: 1; }
+  #cond { font-size: 34px; margin-top: 10px; }
+  #range { font-size: 26px; color: var(--muted); margin-top: 6px; }
+  .days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
+  .day { text-align: center; padding: 14px 6px; border-radius: 16px; background: rgba(255,255,255,0.07); }
+  .day .n { font-size: 20px; color: var(--muted); }
+  .day .i { font-size: 40px; margin: 6px 0; }
+  .day .t { font-size: 22px; }
+  .day .p { font-size: 16px; color: var(--muted); }
+  #fuel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .stat { background: rgba(255,255,255,0.07); border-radius: 16px; padding: 18px; }
+  .stat .v { font-size: 54px; font-weight: 300; }
+  .stat .k { font-size: 18px; color: var(--muted); margin-top: 4px; }
+  #insight { font-size: 24px; margin-top: 18px; line-height: 1.35; }
+  .bottom { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+  #apps { display: flex; gap: 14px; flex-wrap: wrap; }
+  #apps button, #spotify-btn { font: inherit; font-size: 22px; color: var(--fg); background: rgba(255,255,255,0.12); border: 2px solid transparent; border-radius: 16px; padding: 16px 26px; cursor: pointer; }
+  #apps button:focus, #spotify-btn:focus { outline: none; border-color: #fff; }
+  #now { font-size: 22px; color: var(--muted); }
+  #weather-card { cursor: pointer; outline: none; border: 3px solid transparent; }
+  #weather-card:focus { border-color: rgba(255,255,255,0.85); }
+  .hint { font-size: 18px; color: var(--muted); margin-top: 18px; }
+  #today-card { display: flex; flex-direction: column; overflow: hidden; }
+  .ev { display: flex; gap: 18px; font-size: 26px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .ev .tm { color: var(--muted); min-width: 140px; font-variant-numeric: tabular-nums; }
+  .ev.past { opacity: 0.45; }
+  .sub { font-size: 18px; text-transform: uppercase; letter-spacing: 3px; color: var(--muted); margin: 22px 0 8px; }
+  .todo { font-size: 24px; padding: 6px 0; }
+  .empty { font-size: 24px; color: var(--muted); padding: 8px 0; }
+  #credit { position: fixed; right: 14px; bottom: 8px; z-index: 4; font-size: 12px; color: rgba(255,255,255,0.6); text-shadow: 0 1px 2px #000; }
+  #detail { position: absolute; inset: 0; z-index: 5; background: rgba(8,12,20,0.82); backdrop-filter: blur(14px); padding: 60px 72px; display: none; flex-direction: column; gap: 34px; }
+  #detail.open { display: flex; }
+  .dtop { display: flex; justify-content: space-between; align-items: baseline; }
+  .dtop .big { font-size: 110px; font-weight: 200; }
+  .dtop .cond { font-size: 36px; margin-left: 24px; }
+  .hours { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; }
+  .hr { background: rgba(255,255,255,0.07); border-radius: 16px; text-align: center; padding: 14px 4px; font-size: 22px; }
+  .hr .h { color: var(--muted); font-size: 18px; } .hr .i { font-size: 32px; margin: 4px 0; } .hr .p { color: #85B7EB; font-size: 18px; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .fact { background: rgba(255,255,255,0.07); border-radius: 16px; padding: 20px 24px; }
+  .fact .k { font-size: 18px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; } .fact .v { font-size: 38px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div id="bg" class="bg-img"></div>
+<div class="shade"></div>
+<canvas id="viz"></canvas>
+<div id="credit"></div>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div id="clock">--:--</div>
+      <div id="date"></div>
+    </div>
+    <div id="headline"></div>
+  </header>
+
+  <section class="card" id="weather-card" tabindex="0">
+    <div class="label" id="loc"></div>
+    <div id="temp">--°</div>
+    <div id="cond">Loading weather…</div>
+    <div id="range"></div>
+    <div class="days" id="days"></div>
+    <div class="hint">Press OK for today's details</div>
+  </section>
+
+  <section class="card" id="today-card">
+    <div class="label">Today</div>
+    <div id="events"><div class="empty">Loading your schedule…</div></div>
+    <div class="sub" id="todo-label">Reminders</div>
+    <div id="todos"><div class="empty">Coming soon</div></div>
+  </section>
+
+  <section class="card" id="fuel-card">
+    <div class="label">Fuel</div>
+    <div id="fuel-grid"></div>
+    <div id="insight"></div>
+  </section>
+
+  <div id="detail">
+    <div class="dtop"><div><span class="big" id="d-temp">--°</span><span class="cond" id="d-cond"></span></div><div class="hint">Press Back to close</div></div>
+    <div class="hours" id="d-hours"></div>
+    <div class="facts" id="d-facts"></div>
+  </div>
+
+  <div class="bottom">
+    <div id="apps"></div>
+    <div id="now"></div>
+  </div>
+</div>
+
+<script>
+/* ============ CONFIG: edit these ============ */
+const CONFIG = {
+  city: "Newark, DE",
+  lat: 39.6837,
+  lon: -75.7497,
+  timezone: "America/New_York",
+  idleMs: 5 * 60 * 1000,
+
+  // Spotify (from developer.spotify.com/dashboard)
+  spotifyClientId: "e84b656535cb4dc99ed0b5f8fc2a3547",
+  playlistUri: "spotify:playlist:5SDPei4m0IuABIYRsDJcBC",
+
+  // Fuel stats endpoint. The key is passed once as #k=... in the start URL and kept on the device.
+  fuelUrl: "https://jqavoockhcufyjyxhutd.supabase.co/functions/v1/tv-dashboard-stats",
+
+  calendarUrl: "https://jqavoockhcufyjyxhutd.supabase.co/functions/v1/tv-dashboard-calendar",
+
+  // Background photo per weather theme: Wikimedia Commons featured pictures, 3840px wide.
+  photos: {
+    clear:  { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Mount_Shasta%2C_Lake_Siskiyou%2C_SW_view.jpg/3840px-Mount_Shasta%2C_Lake_Siskiyou%2C_SW_view.jpg", credit: "Mount Shasta · Radomianin · CC BY-SA 4.0" },
+    cloudy: { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/D%C3%BClmen%2C_Buldern%2C_Schloss_Buldern_--_2015_--_0040-4.jpg/3840px-D%C3%BClmen%2C_Buldern%2C_Schloss_Buldern_--_2015_--_0040-4.jpg", credit: "Schloss Buldern · Dietmar Rabich · CC BY-SA 4.0" },
+    rain:   { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Rain_over_Holma_marina.jpg/3840px-Rain_over_Holma_marina.jpg", credit: "Rain over Holma marina · W.carter · CC0" },
+    snow:   { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/%D0%97%D0%B8%D0%BC%D0%BD%D0%B8%D0%B9_%D0%A2%D0%B0%D0%B3%D0%B0%D0%BD%D0%B0%D0%B9.jpg/3840px-%D0%97%D0%B8%D0%BC%D0%BD%D0%B8%D0%B9_%D0%A2%D0%B0%D0%B3%D0%B0%D0%BD%D0%B0%D0%B9.jpg", credit: "Winter Taganay · Евгений774 · CC BY-SA 4.0" },
+    storm:  { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg/3840px-Port_and_lighthouse_overnight_storm_with_lightning_in_Port-la-Nouvelle.jpg", credit: "Port-la-Nouvelle storm · Maxime Raynal · CC BY 2.0" },
+    fog:    { url: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Hommikune_udu_Kakerdaja_rabas.jpg/3840px-Hommikune_udu_Kakerdaja_rabas.jpg", credit: "Kakerdaja bog · Abrget47j · CC BY-SA 3.0" }
+  },
+
+  // Streaming apps shown as buttons. Components verified on the Fire TV with adb.
+  apps: [
+    { name: "Netflix",      comp: "com.netflix.ninja/.MainActivity" },
+    { name: "Disney+",      comp: "com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity" },
+    { name: "Crunchyroll",  comp: "com.crunchyroll.crunchyroid/.splash.ui.SplashActivity" },
+    { name: "Prime Video",  comp: "com.amazon.firebat/com.amazon.pyrocore.IgnitionActivity" },
+    { name: "Paramount+",   comp: "com.cbs.ott/com.paramount.android.pplus.features.splash.tv.SplashMediatorActivity" }
+  ]
+};
+/* ============================================ */
+
+/* ---------- Weather ---------- */
+const THEMES = {
+  clear:  { bg: "linear-gradient(135deg,#f6b26b,#4a90e2)", icon: "☀️" },
+  cloudy: { bg: "linear-gradient(135deg,#6b7f95,#2c3e50)", icon: "⛅" },
+  rain:   { bg: "linear-gradient(135deg,#3a4b5c,#16202b)", icon: "🌧️" },
+  snow:   { bg: "linear-gradient(135deg,#c9d9e8,#5b7896)", icon: "❄️" },
+  storm:  { bg: "linear-gradient(135deg,#2b2d42,#0b0c14)", icon: "⛈️" },
+  fog:    { bg: "linear-gradient(135deg,#8e9aa6,#4b5560)", icon: "🌫️" }
+};
+function codeToTheme(c) {
+  if (c === 0 || c === 1) return "clear";
+  if (c === 2 || c === 3) return "cloudy";
+  if (c === 45 || c === 48) return "fog";
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return "rain";
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "snow";
+  if (c >= 95) return "storm";
+  return "cloudy";
+}
+function codeToText(c) {
+  const m = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 80: "Showers", 81: "Showers", 82: "Heavy showers", 95: "Thunderstorms", 96: "Storms with hail", 99: "Storms with hail" };
+  return m[c] || "Mixed";
+}
+let currentTheme = "cloudy";
+function applyTheme(key) {
+  currentTheme = key;
+  document.body.style.background = THEMES[key].bg;
+  const ph = CONFIG.photos[key];
+  const bg = document.getElementById("bg");
+  if (ph && ph.url) {
+    const im = new Image();
+    im.onload = () => { bg.style.backgroundImage = `url("${ph.url}")`; bg.classList.add("on"); document.getElementById("credit").textContent = "Photo: " + ph.credit; };
+    im.src = ph.url;
+  } else { bg.classList.remove("on"); document.getElementById("credit").textContent = ""; }
+}
+async function loadWeather() {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}` +
+    `&current=temperature_2m,weather_code,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,visibility` +
+    `&hourly=temperature_2m,weather_code,precipitation_probability` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,precipitation_sum` +
+    `&wind_speed_unit=mph&precipitation_unit=inch` +
+    `&temperature_unit=fahrenheit&timezone=${encodeURIComponent(CONFIG.timezone)}&forecast_days=4`;
+  try {
+    const d = await (await fetch(url)).json();
+    WX = d;
+    renderDetail();
+    applyTheme(codeToTheme(d.current.weather_code));
+    document.getElementById("loc").textContent = CONFIG.city;
+    document.getElementById("temp").textContent = Math.round(d.current.temperature_2m) + "°";
+    document.getElementById("cond").textContent = codeToText(d.current.weather_code);
+    const dl = d.daily;
+    document.getElementById("range").textContent = `High ${Math.round(dl.temperature_2m_max[0])}° · Low ${Math.round(dl.temperature_2m_min[0])}° · ${dl.precipitation_probability_max[0]}% rain`;
+    const days = document.getElementById("days");
+    days.innerHTML = "";
+    for (let i = 1; i < dl.time.length; i++) {
+      const dt = new Date(dl.time[i] + "T12:00:00");
+      const el = document.createElement("div");
+      el.className = "day";
+      el.innerHTML = `<div class="n">${dt.toLocaleDateString("en-US", { weekday: "short" })}</div>
+        <div class="i">${THEMES[codeToTheme(dl.weather_code[i])].icon}</div>
+        <div class="t">${Math.round(dl.temperature_2m_max[i])}° / ${Math.round(dl.temperature_2m_min[i])}°</div>
+        <div class="p">${dl.precipitation_probability_max[i]}% rain</div>`;
+      days.appendChild(el);
+    }
+  } catch (e) {
+    document.getElementById("cond").textContent = "Weather unavailable";
+  }
+}
+
+/* ---------- Weather detail (OK on the weather card) ---------- */
+let WX = null, AQI = null;
+const dirName = (deg) => ["N","NE","E","SE","S","SW","W","NW"][Math.round(deg / 45) % 8];
+const hm = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const uvWord = (u) => u < 3 ? "low" : u < 6 ? "moderate" : u < 8 ? "high" : "very high";
+const aqiWord = (a) => a <= 50 ? "good" : a <= 100 ? "moderate" : a <= 150 ? "unhealthy for some" : "unhealthy";
+async function loadAqi() {
+  try {
+    const j = await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=us_aqi&timezone=${encodeURIComponent(CONFIG.timezone)}`)).json();
+    AQI = j.current && j.current.us_aqi; renderDetail();
+  } catch (e) {}
+}
+function renderDetail() {
+  if (!WX) return;
+  const c = WX.current, dl = WX.daily, h = WX.hourly;
+  document.getElementById("d-temp").textContent = Math.round(c.temperature_2m) + "°";
+  document.getElementById("d-cond").textContent = `${codeToText(c.weather_code)} · feels like ${Math.round(c.apparent_temperature)}°`;
+  const now = Date.now();
+  let start = h.time.findIndex(t => new Date(t).getTime() >= now - 3600000);
+  if (start < 0) start = 0;
+  let hours = "";
+  for (let i = 0; i < 12; i++) {
+    const j = start + i * 2; if (j >= h.time.length) break;
+    const lab = new Date(h.time[j]).toLocaleTimeString("en-US", { hour: "numeric" }).replace(" ", "").toLowerCase();
+    hours += `<div class="hr"><div class="h">${i === 0 ? "Now" : lab}</div><div class="i">${THEMES[codeToTheme(h.weather_code[j])].icon}</div><div>${Math.round(h.temperature_2m[j])}°</div><div class="p">${h.precipitation_probability[j]}%</div></div>`;
+  }
+  document.getElementById("d-hours").innerHTML = hours;
+  const vis = c.visibility != null ? Math.round(c.visibility / 1609) + " mi" : "—";
+  const facts = [
+    ["Wind", `${Math.round(c.wind_speed_10m)} mph ${dirName(c.wind_direction_10m)}`],
+    ["Humidity", `${c.relative_humidity_2m}%`],
+    ["UV index", `${Math.round(dl.uv_index_max[0])} ${uvWord(dl.uv_index_max[0])}`],
+    ["Air quality", AQI != null ? `${AQI} ${aqiWord(AQI)}` : "—"],
+    ["Sunrise", hm(dl.sunrise[0])], ["Sunset", hm(dl.sunset[0])],
+    ["Rain total", `${dl.precipitation_sum[0].toFixed(2)} in`], ["Visibility", vis]
+  ];
+  document.getElementById("d-facts").innerHTML = facts.map(([k, v]) => `<div class="fact"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+}
+const detail = () => document.getElementById("detail");
+function openDetail() { if (detail().classList.contains("open")) return; detail().classList.add("open"); history.pushState({ detail: 1 }, ""); }
+function closeDetail() { detail().classList.remove("open"); document.getElementById("weather-card").focus(); }
+addEventListener("popstate", () => { if (detail().classList.contains("open")) closeDetail(); });
+document.getElementById("weather-card").addEventListener("click", openDetail);
+document.getElementById("weather-card").addEventListener("keydown", (e) => { if (e.key === "Enter") openDetail(); });
+addEventListener("keydown", (e) => { if ((e.key === "Escape" || e.key === "Backspace") && detail().classList.contains("open")) { e.preventDefault(); history.back(); } });
+
+/* ---------- Calendar ---------- */
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function loadCalendar() {
+  const box = document.getElementById("events");
+  if (!FUEL_KEY) { box.innerHTML = `<div class="empty">Calendar not linked on this screen</div>`; return; }
+  try {
+    const r = await fetch(`${CONFIG.calendarUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const c = await r.json();
+    let html = c.today.length
+      ? c.today.slice(0, 7).map(e => `<div class="ev${e.past ? " past" : ""}"><span class="tm">${esc(e.time)}</span><span>${esc(e.title)}</span></div>`).join("")
+      : `<div class="empty">Nothing on the calendar today</div>`;
+    if (c.today.length < 4 && c.upcoming.length) {
+      html += `<div class="sub">Coming up</div>` + c.upcoming.slice(0, 4 - Math.min(c.today.length, 3)).map(e => `<div class="ev"><span class="tm">${esc(e.weekday)} ${esc(e.time)}</span><span>${esc(e.title)}</span></div>`).join("");
+    }
+    box.innerHTML = html;
+  } catch (e) { box.innerHTML = `<div class="empty">Calendar unavailable</div>`; }
+}
+
+/* ---------- Clock ---------- */
+function tick() {
+  const now = new Date();
+  const o = { timeZone: CONFIG.timezone };
+  document.getElementById("clock").textContent = now.toLocaleTimeString("en-US", { ...o, hour: "numeric", minute: "2-digit" });
+  document.getElementById("date").textContent = now.toLocaleDateString("en-US", { ...o, weekday: "long", month: "long", day: "numeric" });
+  const h = Number(now.toLocaleString("en-US", { ...o, hour: "numeric", hour12: false }));
+  document.getElementById("headline").textContent = h < 12 ? "Good morning, Ilias" : h < 17 ? "Good afternoon, Ilias" : "Good evening, Ilias";
+}
+
+/* ---------- Fuel ---------- */
+const statBox = (v, k) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+function fuelKey() {
+  const m = location.hash.match(/k=([^&]+)/);
+  if (m) { try { localStorage.setItem("fuel_key", m[1]); } catch (e) {} history.replaceState({}, "", location.pathname + location.search); return m[1]; }
+  try { return localStorage.getItem("fuel_key"); } catch (e) { return null; }
+}
+const FUEL_KEY = fuelKey();
+async function loadFuel() {
+  const grid = document.getElementById("fuel-grid");
+  const ins = document.getElementById("insight");
+  if (!FUEL_KEY) { grid.innerHTML = statBox("—", "Fuel not linked on this screen"); ins.textContent = ""; return; }
+  try {
+    const r = await fetch(`${CONFIG.fuelUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const f = await r.json();
+    grid.innerHTML =
+      statBox(f.streak, "Day streak") +
+      statBox(f.workoutsThisWeek, "Workouts this week") +
+      statBox(`${f.proteinToday}g`, `Protein of ${f.proteinGoal}g`) +
+      statBox(f.caloriesToday, `Calories of ${f.calGoal}`);
+    ins.textContent = f.insight || "";
+  } catch (e) {
+    grid.innerHTML = statBox("—", "Fuel data unavailable");
+  }
+}
+
+/* ---------- Streaming app buttons (Fully Kiosk) ---------- */
+function buildApps() {
+  const wrap = document.getElementById("apps");
+  CONFIG.apps.forEach(app => {
+    const b = document.createElement("button");
+    b.textContent = app.name;
+    b.onclick = () => {
+      location.href = `intent:#Intent;launchFlags=0x10000000;component=${app.comp};end`;
+    };
+    wrap.appendChild(b);
+  });
+}
+
+/* ============ Spotify (PKCE + Web Playback SDK) ============ */
+const SCOPES = "streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state";
+const REDIRECT_URI = location.origin + location.pathname;
+let spotifyToken = localStorage.getItem("sp_access");
+let spotifyRefresh = localStorage.getItem("sp_refresh");
+let spotifyExpiry = Number(localStorage.getItem("sp_expiry") || 0);
+let player = null, deviceId = null;
+
+function randomString(len) {
+  const a = new Uint8Array(len); crypto.getRandomValues(a);
+  return Array.from(a, b => ("0" + b.toString(16)).slice(-2)).join("").slice(0, len);
+}
+async function sha256(s) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); }
+function b64url(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+async function spotifyLogin() {
+  const verifier = randomString(64);
+  localStorage.setItem("sp_verifier", verifier);
+  const challenge = b64url(await sha256(verifier));
+  const p = new URLSearchParams({
+    client_id: CONFIG.spotifyClientId, response_type: "code", redirect_uri: REDIRECT_URI,
+    scope: SCOPES, code_challenge_method: "S256", code_challenge: challenge
+  });
+  location.href = "https://accounts.spotify.com/authorize?" + p.toString();
+}
+async function tokenRequest(body) {
+  const r = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body)
+  });
+  const j = await r.json();
+  if (j.access_token) {
+    spotifyToken = j.access_token;
+    spotifyExpiry = Date.now() + j.expires_in * 1000;
+    localStorage.setItem("sp_access", spotifyToken);
+    localStorage.setItem("sp_expiry", String(spotifyExpiry));
+    if (j.refresh_token) { spotifyRefresh = j.refresh_token; localStorage.setItem("sp_refresh", spotifyRefresh); }
+    return true;
+  }
+  return false;
+}
+async function getSpotifyToken() {
+  if (spotifyToken && Date.now() < spotifyExpiry - 60000) return spotifyToken;
+  if (spotifyRefresh && await tokenRequest({ grant_type: "refresh_token", refresh_token: spotifyRefresh, client_id: CONFIG.spotifyClientId })) return spotifyToken;
+  return null;
+}
+async function handleSpotifyRedirect() {
+  const code = new URLSearchParams(location.search).get("code");
+  if (!code) return;
+  const verifier = localStorage.getItem("sp_verifier");
+  history.replaceState({}, "", location.pathname);
+  await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI, client_id: CONFIG.spotifyClientId, code_verifier: verifier });
+}
+function setNow(text) { document.getElementById("now").textContent = text; }
+
+function initSpotifyPlayer() {
+  if (!window.Spotify) return;
+  player = new Spotify.Player({
+    name: "Dashboard", volume: 0.6,
+    getOAuthToken: async cb => cb(await getSpotifyToken() || "")
+  });
+  player.addListener("ready", ({ device_id }) => { deviceId = device_id; setNow("Spotify ready"); });
+  player.addListener("not_ready", () => { deviceId = null; });
+  player.addListener("authentication_error", () => setNow("Spotify login expired. Reconnect."));
+  player.addListener("account_error", () => setNow("Spotify needs Premium."));
+  player.addListener("playback_error", e => console.warn(e));
+  player.connect();
+}
+window.onSpotifyWebPlaybackSDKReady = initSpotifyPlayer;
+
+async function startLofi() {
+  if (!deviceId) { setNow("Spotify not ready yet"); return; }
+  // Don't restart the playlist if it's already playing
+  const state = player ? await player.getCurrentState() : null;
+  if (state && !state.paused) return;
+  const t = await getSpotifyToken();
+  if (!t) { setNow("Reconnect Spotify to play music"); return; }
+  await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
+    method: "PUT", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
+    body: JSON.stringify({ context_uri: CONFIG.playlistUri })
+  });
+  setNow("Playing lofi");
+}
+
+/* ---------- Idle mode + visualizer ---------- */
+const canvas = document.getElementById("viz");
+const ctx = canvas.getContext("2d");
+let idleTimer = null, vizRunning = false, t0 = 0;
+function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+addEventListener("resize", resize); resize();
+
+function drawViz(ts) {
+  if (!vizRunning) return;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  // Visual pulse at ~80 BPM. This is not tied to the real audio (see notes).
+  const beat = (ts / 1000) * (80 / 60) * Math.PI * 2;
+  const pulse = 0.5 + 0.5 * Math.sin(beat);
+  const bars = 72, bw = w / bars, base = h * 0.82;
+  for (let i = 0; i < bars; i++) {
+    const x = i * bw;
+    const wave = Math.sin(ts / 700 + i * 0.35) * 0.5 + Math.sin(ts / 1300 + i * 0.7) * 0.5;
+    const bh = (h * 0.18) * (0.35 + 0.65 * (0.5 + 0.5 * wave)) * (0.8 + 0.2 * pulse);
+    const hue = 200 + (i / bars) * 120;
+    ctx.fillStyle = `hsla(${hue}, 80%, 65%, 0.75)`;
+    ctx.fillRect(x + bw * 0.15, base - bh, bw * 0.7, bh);
+  }
+  // Soft glow ring in the center
+  const r = Math.min(w, h) * (0.12 + 0.02 * pulse);
+  const g = ctx.createRadialGradient(w / 2, h / 2, r * 0.2, w / 2, h / 2, r * 2);
+  g.addColorStop(0, `rgba(255,255,255,${0.15 + 0.1 * pulse})`);
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(w / 2, h / 2, r * 2, 0, Math.PI * 2); ctx.fill();
+  requestAnimationFrame(drawViz);
+}
+function enterIdle() {
+  document.body.classList.add("idle");
+  if (!vizRunning) { vizRunning = true; requestAnimationFrame(drawViz); }
+  startLofi();
+}
+function exitIdle() {
+  document.body.classList.remove("idle");
+  vizRunning = false;
+}
+function resetIdle() {
+  if (document.body.classList.contains("idle")) exitIdle();
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(enterIdle, CONFIG.idleMs);
+}
+["keydown", "mousemove", "pointerdown", "touchstart", "click"].forEach(ev =>
+  addEventListener(ev, resetIdle, { passive: true }));
+
+/* ---------- Fit the 1920x1080 layout to any screen ---------- */
+function fit() {
+  const vw = document.documentElement.clientWidth || innerWidth;
+  const vh = document.documentElement.clientHeight || innerHeight;
+  const z = Math.min(vw / 1920, vh / 1080);
+  const w = document.querySelector(".wrap");
+  w.style.transform = `scale(${z})`;
+  w.style.left = ((vw - 1920 * z) / 2) + "px";
+  w.style.top = ((vh - 1080 * z) / 2) + "px";
+}
+addEventListener("resize", fit); addEventListener("load", fit); fit();
+setTimeout(fit, 500); setTimeout(fit, 2000);
+
+/* ---------- Boot ---------- */
+buildApps();
+tick(); setInterval(tick, 1000);
+loadWeather(); setInterval(loadWeather, 15 * 60 * 1000);
+loadFuel(); setInterval(loadFuel, 10 * 60 * 1000);
+loadCalendar(); setInterval(loadCalendar, 5 * 60 * 1000);
+loadAqi(); setInterval(loadAqi, 30 * 60 * 1000);
+resetIdle();
+handleSpotifyRedirect().then(() => {
+  if (!spotifyRefresh && !spotifyToken) setNow("");
+  if (spotifyRefresh || spotifyToken) {
+    const s = document.createElement("script");
+    s.src = "https://sdk.scdn.co/spotify-player.js";
+    document.body.appendChild(s);
+  } else {
+    const b = document.createElement("button");
+    b.id = "spotify-btn"; b.textContent = "Connect Spotify";
+    b.onclick = spotifyLogin;
+    document.getElementById("apps").appendChild(b);
+  }
+});
+</script>
+</body>
+</html>
