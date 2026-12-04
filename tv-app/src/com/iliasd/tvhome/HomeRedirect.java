@@ -1,0 +1,70 @@
+package com.iliasd.tvhome;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityEvent;
+
+// Fire OS won't let another app be the home screen. This service watches for Amazon's home screen
+// (Home button, waking the TV, boot) and brings Fully Kiosk back to the front, without reloading it.
+// Method learned from FireFrame (MIT, github.com/dyascj/FireFrame): Amazon's launcher sends an
+// unguarded HOME_PRESSED broadcast, and window events catch the cases it misses.
+public class HomeRedirect extends AccessibilityService {
+    static final String AMAZON_HOME = "com.amazon.tv.launcher";
+    static final String FULLY = "de.ozerov.fully";
+    // Windows that pop up over the current app without replacing it.
+    static final java.util.Set<String> IGNORED = new java.util.HashSet<>(java.util.Arrays.asList(
+            "android", "com.android.systemui", "com.amazon.tv.ime"));
+
+    final Handler h = new Handler(Looper.getMainLooper());
+    String front = "";
+    long lastStart;
+
+    final BroadcastReceiver homePressed = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { goHome(); }
+    };
+
+    @Override protected void onServiceConnected() {
+        registerReceiver(homePressed, new IntentFilter("com.amazon.tv.launcher.HOME_PRESSED"));
+        goHome(); // service starts at boot
+    }
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || e.getPackageName() == null) return;
+        String p = e.getPackageName().toString();
+        if (IGNORED.contains(p)) return;
+        front = p;
+        if (AMAZON_HOME.equals(p)) goHome();
+    }
+
+    void goHome() {
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastStart < 800) return;
+        lastStart = now;
+        startFully();
+        // Fire OS can hold app starts for a few seconds after Home. Try again while Amazon's screen is up.
+        for (long d : new long[]{700, 1800, 3500, 5600}) {
+            h.postDelayed(() -> { if (AMAZON_HOME.equals(front)) startFully(); }, d);
+        }
+    }
+
+    void startFully() {
+        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(new ComponentName(FULLY, FULLY + ".MainActivity"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try { startActivity(i); } catch (RuntimeException ignored) { }
+    }
+
+    @Override public void onInterrupt() { }
+
+    @Override public void onDestroy() {
+        try { unregisterReceiver(homePressed); } catch (RuntimeException ignored) { }
+        super.onDestroy();
+    }
+}

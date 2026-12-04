@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">TV Home</string>
+    <string name="service_desc">Opens your dashboard in Fully Kiosk whenever the Fire TV home screen appears.</string>
+</resources>
