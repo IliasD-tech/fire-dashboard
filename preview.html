@@ -16,6 +16,8 @@
   body.idle #viz { opacity: 1; }
   .wrap { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: top left; z-index: 3; display: grid; grid-template-columns: 0.9fr 1.3fr 1fr; grid-template-rows: auto 1fr auto auto; gap: 24px; padding: 40px 56px; transition: opacity 1.5s ease; }
   body.idle .wrap { opacity: 0; }
+  #idle-now { position: fixed; left: 3vw; bottom: 3vh; font: 500 2.2vh/1 system-ui, sans-serif; color: rgba(255,255,255,.8); opacity: 0; transition: opacity 1s; z-index: 5; }
+  body.idle #idle-now { opacity: 1; }
   header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; }
   #clock { font-size: 88px; font-weight: 200; letter-spacing: -2px; line-height: 1; text-shadow: 0 4px 24px rgba(0,0,0,0.4); }
   #date { font-size: 28px; color: var(--muted); margin-top: 6px; }
@@ -577,7 +579,8 @@ async function handleSpotifyRedirect() {
   history.replaceState({}, "", location.pathname);
   await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI, client_id: CONFIG.spotifyClientId, code_verifier: verifier });
 }
-function setNow(text) { document.getElementById("now").textContent = text; }
+function mirrorIdle(t) { const el = document.getElementById("idle-now"); if (el) el.textContent = t ? "♪ " + t : ""; }
+function setNow(text) { mirrorIdle(arguments[0]); document.getElementById("now").textContent = text; }
 
 function initSpotifyPlayer() {
   if (!window.Spotify) return;
@@ -610,21 +613,24 @@ async function startLofi() {
     const st = await spotifyApi("/me/player");
     if (st && st.status === 200) { const j = await st.json(); if (j.is_playing) { setNow("Playing lofi"); return; } }
     const r = await spotifyApi("/me/player/devices");
-    if (!r || !r.ok) { setNow("Spotify unavailable"); return; }
+    if (!r || !r.ok) { setNow("Spotify unavailable (" + (r ? r.status : "no token") + ")"); return; }
     const { devices } = await r.json();
     const tv = devices.find(d => d.type === "TV") || devices.find(d => /tv|fire|tcl/i.test(d.name));
     if (!tv) {
-      if (Date.now() - wokeSpotifyAt > 60000) { wokeSpotifyAt = Date.now(); setNow("Starting Spotify…"); location.href = SPOTIFY_WAKE; }
+      if (Date.now() - wokeSpotifyAt > 90000) {
+        wokeSpotifyAt = Date.now(); setNow("Starting Spotify…"); location.href = SPOTIFY_WAKE;
+        [9000, 14000, 20000, 28000, 40000].forEach(ms => setTimeout(() => { if (document.body.classList.contains("idle")) startLofi(); }, ms));
+      } else setNow("Waiting for Spotify…");
       return;
     }
     await spotifyApi(`/me/player/shuffle?state=true&device_id=${tv.id}`, { method: "PUT" });
     const p = await spotifyApi(`/me/player/play?device_id=${tv.id}`, { method: "PUT", body: JSON.stringify({ context_uri: CONFIG.playlistUri }) });
-    setNow(p && (p.ok || p.status === 204) ? "Playing lofi" : "Couldn't start Spotify");
+    setNow(p && (p.ok || p.status === 204) ? "Playing lofi" : "Couldn't start Spotify (" + (p ? p.status : "?") + ", " + devices.length + " devices)");
   } catch (e) { setNow("Spotify unavailable"); }
 }
 // After the helper brings the dashboard back from Spotify, try again while still idle.
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && document.body.classList.contains("idle") && Date.now() - wokeSpotifyAt < 60000) setTimeout(startLofi, 1500);
+  if (!document.hidden && document.body.classList.contains("idle") && Date.now() - wokeSpotifyAt < 90000) setTimeout(startLofi, 1500);
 });
 
 /* ---------- Idle mode + visualizer ---------- */
@@ -719,5 +725,6 @@ handleSpotifyRedirect().then(async () => {
   }
 });
 </script>
+<div id="idle-now"></div>
 </body>
 </html>
