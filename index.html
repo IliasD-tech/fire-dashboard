@@ -348,13 +348,16 @@ function resetIdle() {
 
 /* ---------- Fit the 1920x1080 layout to any screen ---------- */
 function fit() {
-  const z = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const vw = document.documentElement.clientWidth || innerWidth;
+  const vh = document.documentElement.clientHeight || innerHeight;
+  const z = Math.min(vw / 1920, vh / 1080);
   const w = document.querySelector(".wrap");
   w.style.transform = `scale(${z})`;
-  w.style.left = ((innerWidth - 1920 * z) / 2) + "px";
-  w.style.top = ((innerHeight - 1080 * z) / 2) + "px";
+  w.style.left = ((vw - 1920 * z) / 2) + "px";
+  w.style.top = ((vh - 1080 * z) / 2) + "px";
 }
-addEventListener("resize", fit); fit();
+addEventListener("resize", fit); addEventListener("load", fit); fit();
+setTimeout(fit, 500); setTimeout(fit, 2000);
 
 /* ---------- Fully Kiosk: make this page the start URL ---------- */
 try {
