@@ -101,8 +101,8 @@ const CONFIG = {
     { name: "Netflix",      pkg: "com.netflix.ninja" },
     { name: "Disney+",      pkg: "com.disney.disneyplus" },
     { name: "Crunchyroll",  pkg: "com.crunchyroll.crunchyroid" },
-    { name: "Prime Video",  pkg: "com.amazon.avod.thirdpartyclient" },
-    { name: "Paramount+",   pkg: "com.cbs.app" }
+    { name: "Prime Video",  pkg: "com.amazon.firebat" },
+    { name: "Paramount+",   pkg: "com.cbs.ott" }
   ]
 };
 /* ============================================ */
@@ -345,6 +345,11 @@ function resetIdle() {
 }
 ["keydown", "mousemove", "pointerdown", "touchstart", "click"].forEach(ev =>
   addEventListener(ev, resetIdle, { passive: true }));
+
+/* ---------- Fully Kiosk: make this page the start URL ---------- */
+try {
+  if (window.fully && fully.setStringSetting) fully.setStringSetting("startURL", location.origin + location.pathname);
+} catch (e) {}
 
 /* ---------- Boot ---------- */
 buildApps();
