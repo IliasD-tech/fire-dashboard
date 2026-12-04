@@ -24,8 +24,21 @@
   #headline { font-size: 26px; color: var(--muted); text-align: right; max-width: 980px; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
   #verse { font-size: 24px; font-style: italic; color: var(--fg); margin-top: 8px; line-height: 1.35; }
   #verse-ref { font-size: 18px; color: var(--muted); margin-top: 4px; font-style: normal; }
-  #yt { grid-column: 1 / -1; }
-  #yt-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; align-items: start; }
+  #yt { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 520px; gap: 24px; align-items: stretch; }
+  #yt-list { min-width: 0; }
+  #yt-row { display: flex; gap: 18px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; padding-bottom: 2px; }
+  #yt-row::-webkit-scrollbar { display: none; }
+  #yt-row .vid { flex: 0 0 300px; }
+  #sp { display: grid; grid-template-columns: 150px 1fr; gap: 22px; align-items: center; padding: 20px 24px; }
+  #sp-art { width: 150px; height: 150px; border-radius: 14px; object-fit: cover; background: linear-gradient(135deg,#1db954,#0b3d24); display: block; }
+  #sp-title { font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sp-artist { font-size: 19px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sp-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.2); margin: 14px 0 12px; overflow: hidden; }
+  #sp-bar div { height: 100%; width: 0; background: #1db954; }
+  #sp-ctl { display: flex; gap: 12px; }
+  #sp-ctl button { width: 58px; height: 58px; border-radius: 50%; border: 3px solid transparent; background: rgba(255,255,255,0.12); color: #fff; font-size: 22px; cursor: pointer; outline: none; display: grid; place-items: center; }
+  #sp-ctl button#sp-play { background: #fff; color: #000; }
+  #sp-ctl button:focus { border-color: #1db954; transform: scale(1.08); }
   .vid { background: none; border: 3px solid transparent; border-radius: 16px; padding: 0; text-align: left; color: var(--fg); font: inherit; cursor: pointer; outline: none; }
   .vid:focus { border-color: #fff; }
   .vid img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; display: block; background: rgba(0,0,0,0.4); }
@@ -151,8 +164,24 @@
   </div>
 
   <section id="yt">
-    <div class="label">New from your subscriptions</div>
-    <div id="yt-row"></div>
+    <div id="yt-list">
+      <div class="label">New from your subscriptions</div>
+      <div id="yt-row"></div>
+    </div>
+    <div class="card" id="sp">
+      <img id="sp-art" alt="">
+      <div style="min-width:0">
+        <div class="label" style="margin-bottom:8px">Spotify</div>
+        <div id="sp-title">Lofi playlist</div>
+        <div id="sp-artist">Press play to start</div>
+        <div id="sp-bar"><div></div></div>
+        <div id="sp-ctl">
+          <button id="sp-prev" aria-label="Previous">⏮</button>
+          <button id="sp-play" aria-label="Play or pause">▶</button>
+          <button id="sp-next" aria-label="Next">⏭</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <div id="detail">
@@ -384,7 +413,8 @@ async function loadYouTube() {
     const r = await fetch(`${CONFIG.youtubeUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     const { videos } = await r.json();
-    row.innerHTML = videos.slice(0, 5).map(v => `<button class="vid" data-id="${esc(v.id)}"><img src="${esc(v.thumb)}" alt=""><div class="vt">${esc(v.title)}</div><div class="vc">${esc(v.channel)} · ${ago(v.published)}</div></button>`).join("");
+    row.innerHTML = videos.map(v => `<button class="vid" data-id="${esc(v.id)}"><img src="${esc(v.thumb)}" alt=""><div class="vt">${esc(v.title)}</div><div class="vc">${esc(v.channel)} · ${ago(v.published)}</div></button>`).join("");
+    row.querySelectorAll(".vid").forEach(b => b.onfocus = () => b.scrollIntoView({ inline: "nearest", block: "nearest" }));
     row.querySelectorAll(".vid").forEach(b => b.onclick = () => {
       location.href = `intent://www.youtube.com/watch?v=${b.dataset.id}#Intent;scheme=https;action=android.intent.action.VIEW;launchFlags=0x10000000;component=${CONFIG.youtubeComp};end`;
     });
@@ -614,7 +644,7 @@ async function pauseLofi() {
   lofiOn = false;
   try { await spotifyApi("/me/player/pause", { method: "PUT" }); setNow("Spotify connected"); } catch (e) { }
 }
-async function startLofi() {
+async function startLofi(manual) {
   if (!spotifyRefresh && !spotifyToken) return;
   try {
     const st = await spotifyApi("/me/player");
@@ -634,13 +664,44 @@ async function startLofi() {
     const p = await spotifyApi(`/me/player/play?device_id=${tv.id}`, { method: "PUT", body: JSON.stringify({ context_uri: CONFIG.playlistUri }) });
     const ok = p && (p.ok || p.status === 204);
     setNow(ok ? "Playing lofi" : "Couldn't start Spotify (" + (p ? p.status : "?") + ", " + devices.length + " devices)");
-    if (ok) { lofiOn = true; if (!document.body.classList.contains("idle")) pauseLofi(); }
+    if (ok && !manual) { lofiOn = true; if (!document.body.classList.contains("idle")) pauseLofi(); }
   } catch (e) { setNow("Spotify unavailable"); }
 }
 // After the helper brings the dashboard back from Spotify, try again while still idle.
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && document.body.classList.contains("idle") && Date.now() - wokeSpotifyAt < 90000) setTimeout(startLofi, 1500);
 });
+
+/* ---------- Spotify mini player ---------- */
+let spState = null;
+async function refreshPlayer() {
+  if (!spotifyRefresh && !spotifyToken) return;
+  try {
+    const r = await spotifyApi("/me/player");
+    spState = r && r.status === 200 ? await r.json() : null;
+  } catch (e) { return; }
+  const it = spState && spState.item;
+  document.getElementById("sp-title").textContent = it ? it.name : "Lofi playlist";
+  document.getElementById("sp-artist").textContent = it ? (it.artists || []).map(a => a.name).join(", ") : "Press play to start";
+  const img = it && it.album && it.album.images && it.album.images[0];
+  const art = document.getElementById("sp-art");
+  if (img && art.src !== img.url) art.src = img.url; else if (!img) art.removeAttribute("src");
+  document.getElementById("sp-play").textContent = spState && spState.is_playing ? "⏸" : "▶";
+  document.querySelector("#sp-bar div").style.width = it ? Math.min(100, 100 * spState.progress_ms / it.duration_ms) + "%" : "0";
+}
+async function spControl(what) {
+  if (what === "play") {
+    if (spState && spState.is_playing) await spotifyApi("/me/player/pause", { method: "PUT" });
+    else if (spState && spState.item) await spotifyApi("/me/player/play", { method: "PUT" });
+    else await startLofi(true);
+  } else await spotifyApi("/me/player/" + what, { method: "POST" });
+  setTimeout(refreshPlayer, 700);
+}
+document.getElementById("sp-play").onclick = () => spControl("play");
+document.getElementById("sp-prev").onclick = () => spControl("previous");
+document.getElementById("sp-next").onclick = () => spControl("next");
+setInterval(() => { if (!document.hidden) refreshPlayer(); }, 5000);
+setTimeout(refreshPlayer, 1500);
 
 /* ---------- Idle mode + visualizer ---------- */
 const canvas = document.getElementById("viz");
