@@ -206,8 +206,7 @@ function buildApps() {
     const b = document.createElement("button");
     b.textContent = app.name;
     b.onclick = () => {
-      if (window.fully && fully.startApplication) fully.startApplication(app.pkg);
-      else setNow(`Launch ${app.name} (needs Fully Kiosk)`);
+      location.href = `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${app.pkg};end`;
     };
     wrap.appendChild(b);
   });
@@ -358,11 +357,6 @@ function fit() {
 }
 addEventListener("resize", fit); addEventListener("load", fit); fit();
 setTimeout(fit, 500); setTimeout(fit, 2000);
-
-/* ---------- Fully Kiosk: make this page the start URL ---------- */
-try {
-  if (window.fully && fully.setStringSetting) fully.setStringSetting("startURL", location.origin + location.pathname);
-} catch (e) {}
 
 /* ---------- Boot ---------- */
 buildApps();
