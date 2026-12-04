@@ -96,13 +96,13 @@ const CONFIG = {
   // Optional photo URLs per weather theme (photos you have rights to)
   photos: { clear: "", cloudy: "", rain: "", snow: "", storm: "", fog: "" },
 
-  // Streaming apps shown as buttons. Package names must be verified on your Fire TV.
+  // Streaming apps shown as buttons. Components verified on the Fire TV with adb.
   apps: [
-    { name: "Netflix",      pkg: "com.netflix.ninja" },
-    { name: "Disney+",      pkg: "com.disney.disneyplus" },
-    { name: "Crunchyroll",  pkg: "com.crunchyroll.crunchyroid" },
-    { name: "Prime Video",  pkg: "com.amazon.firebat" },
-    { name: "Paramount+",   pkg: "com.cbs.ott" }
+    { name: "Netflix",      comp: "com.netflix.ninja/.MainActivity" },
+    { name: "Disney+",      comp: "com.disney.disneyplus/com.bamtechmedia.dominguez.main.MainActivity" },
+    { name: "Crunchyroll",  comp: "com.crunchyroll.crunchyroid/.splash.ui.SplashActivity" },
+    { name: "Prime Video",  comp: "com.amazon.firebat/com.amazon.pyrocore.IgnitionActivity" },
+    { name: "Paramount+",   comp: "com.cbs.ott/com.paramount.android.pplus.features.splash.tv.SplashMediatorActivity" }
   ]
 };
 /* ============================================ */
@@ -206,7 +206,7 @@ function buildApps() {
     const b = document.createElement("button");
     b.textContent = app.name;
     b.onclick = () => {
-      location.href = `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${app.pkg};end`;
+      location.href = `intent:#Intent;launchFlags=0x10000000;component=${app.comp};end`;
     };
     wrap.appendChild(b);
   });
