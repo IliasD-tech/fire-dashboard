@@ -29,6 +29,7 @@ public class HomeRedirect extends AccessibilityService {
 
     final BroadcastReceiver homePressed = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
+            android.util.Log.i("TVHome", "HOME_PRESSED broadcast, front=" + front);
             // Amazon's launcher also sends this when it opens its own Settings. Wait a moment and only
             // go home if one of Amazon's other screens didn't come up.
             h.postDelayed(new Runnable() {
@@ -52,6 +53,7 @@ public class HomeRedirect extends AccessibilityService {
         String p = e.getPackageName().toString();
         if (IGNORED.contains(p)) return;
         String c = e.getClassName() == null ? "" : e.getClassName().toString();
+        android.util.Log.i("TVHome", "window " + p + " / " + c);
         // Only activity windows change what's in front; views and dialogs inside an app don't.
         if (!c.contains(".") || c.startsWith("android.widget.") || c.startsWith("android.view.")) return;
         front = AMAZON_HOME.equals(p) && !isHomeScreen(c) ? "amazon-other" : p;
@@ -77,6 +79,7 @@ public class HomeRedirect extends AccessibilityService {
     }
 
     void startFully() {
+        android.util.Log.i("TVHome", "startFully, front=" + front);
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 .setComponent(new ComponentName(FULLY, FULLY + ".MainActivity"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
