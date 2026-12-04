@@ -51,8 +51,33 @@
   #apps button, #spotify-btn { font: inherit; font-size: 22px; color: var(--fg); background: rgba(10,12,20,0.6); border: 2px solid transparent; border-radius: 16px; padding: 16px 26px; cursor: pointer; }
   #apps button:focus, #spotify-btn:focus { outline: none; border-color: #fff; }
   #now { font-size: 22px; color: var(--muted); }
-  #weather-card { cursor: pointer; outline: none; border: 3px solid transparent; }
-  #weather-card:focus { border-color: rgba(255,255,255,0.85); }
+  #weather-card, #today-card, #fuel-card { cursor: pointer; outline: none; border: 3px solid transparent; }
+  #weather-card:focus, #today-card:focus, #fuel-card:focus { border-color: rgba(255,255,255,0.85); }
+  .label .ok { float: right; text-transform: none; letter-spacing: 0; font-size: 16px; opacity: 0.8; }
+  .panel { position: absolute; inset: 0; z-index: 5; background: rgba(8,12,20,0.88); backdrop-filter: blur(14px); padding: 56px 72px; display: none; gap: 40px; }
+  .panel.open { display: grid; }
+  #cal-detail { grid-template-columns: 1.35fr 1fr; }
+  #fuel-detail { grid-template-columns: 1fr 1.15fr 0.95fr; }
+  .ptitle { font-size: 44px; font-weight: 300; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: baseline; }
+  .ptitle .hint { margin: 0; }
+  .plist { overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+  .pday { font-size: 18px; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin: 14px 0 4px; }
+  .item { display: flex; gap: 18px; align-items: baseline; font: inherit; font-size: 26px; color: var(--fg); background: rgba(255,255,255,0.05); border: 3px solid transparent; border-radius: 14px; padding: 10px 16px; text-align: left; outline: none; cursor: pointer; }
+  .item:focus { border-color: #fff; background: rgba(255,255,255,0.14); }
+  .item .tm { color: var(--muted); min-width: 130px; font-size: 22px; }
+  .item .rt { margin-left: auto; color: var(--muted); font-size: 22px; white-space: nowrap; }
+  .item .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pside { background: rgba(255,255,255,0.07); border-radius: 22px; padding: 34px 38px; display: flex; flex-direction: column; gap: 14px; font-size: 26px; overflow: hidden; }
+  .pside h3 { font-size: 36px; font-weight: 400; margin: 0 0 6px; line-height: 1.2; }
+  .pside .m { color: var(--muted); }
+  .pside .foot { margin-top: auto; color: #85B7EB; }
+  .bar { height: 12px; background: rgba(255,255,255,0.15); border-radius: 6px; overflow: hidden; margin: 6px 0 16px; }
+  .bar > span { display: block; height: 100%; border-radius: 6px; }
+  .mrow { display: flex; justify-content: space-between; font-size: 24px; }
+  .chart { display: flex; align-items: flex-end; gap: 10px; height: 150px; margin-top: 10px; }
+  .chart div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 15px; color: var(--muted); gap: 4px; }
+  .chart i { display: block; width: 100%; background: #888780; border-radius: 6px 6px 0 0; min-height: 3px; }
+  .chart div.now i { background: #EF9F27; }
   .hint { font-size: 18px; color: var(--muted); margin-top: 18px; }
   #today-card { display: flex; flex-direction: column; overflow: hidden; }
   .ev { display: flex; gap: 18px; font-size: 24px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
@@ -99,18 +124,29 @@
     <div class="hint">Press OK for today's details</div>
   </section>
 
-  <section class="card" id="today-card">
-    <div class="label">Today</div>
+  <section class="card" id="today-card" tabindex="0">
+    <div class="label">Today <span class="ok">OK for the week</span></div>
     <div id="events"><div class="empty">Loading your schedule…</div></div>
     <div class="sub" id="todo-label">Reminders</div>
     <div id="todos"><div class="empty">Coming soon</div></div>
   </section>
 
-  <section class="card" id="fuel-card">
-    <div class="label">Fuel</div>
+  <section class="card" id="fuel-card" tabindex="0">
+    <div class="label">Fuel <span class="ok">OK for details</span></div>
     <div id="fuel-grid"></div>
     <div id="insight"></div>
   </section>
+
+  <div class="panel" id="cal-detail">
+    <div><div class="ptitle"><span>This week</span><span class="hint">Back to close</span></div><div class="plist" id="cal-list"></div></div>
+    <div class="pside" id="cal-side"></div>
+  </div>
+
+  <div class="panel" id="fuel-detail">
+    <div><div class="ptitle"><span>Fuel today</span></div><div id="fuel-macros"></div><div class="pday">Last 7 days · calories</div><div class="chart" id="fuel-chart"></div></div>
+    <div><div class="ptitle"><span>&nbsp;</span><span class="hint">Back to close</span></div><div class="plist" id="fuel-list"></div></div>
+    <div class="pside" id="fuel-side"></div>
+  </div>
 
   <section id="yt">
     <div class="label">New from your subscriptions</div>
@@ -283,13 +319,37 @@ function renderDetail() {
   ];
   document.getElementById("d-facts").innerHTML = facts.map(([k, v]) => `<div class="fact"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
 }
-const detail = () => document.getElementById("detail");
-function openDetail() { if (detail().classList.contains("open")) return; detail().classList.add("open"); history.pushState({ detail: 1 }, ""); }
-function closeDetail() { detail().classList.remove("open"); document.getElementById("weather-card").focus(); }
-addEventListener("popstate", () => { if (detail().classList.contains("open")) closeDetail(); });
-document.getElementById("weather-card").addEventListener("click", openDetail);
-document.getElementById("weather-card").addEventListener("keydown", (e) => { if (e.key === "Enter") openDetail(); });
-addEventListener("keydown", (e) => { if ((e.key === "Escape" || e.key === "Backspace") && detail().classList.contains("open")) { e.preventDefault(); history.back(); } });
+/* ---------- Detail panels (OK opens, Back closes) ---------- */
+let openPanelEl = null, panelReturn = null;
+function openPanel(id, from, render) {
+  if (openPanelEl) return;
+  if (render) render();
+  openPanelEl = document.getElementById(id); panelReturn = from;
+  openPanelEl.classList.add("open");
+  history.pushState({ panel: id }, "");
+  const first = openPanelEl.querySelector(".item"); if (first) first.focus();
+}
+function closePanel() { if (!openPanelEl) return; openPanelEl.classList.remove("open"); openPanelEl = null; if (panelReturn) panelReturn.focus(); }
+addEventListener("popstate", () => closePanel());
+addEventListener("keydown", (e) => {
+  if (!openPanelEl) return;
+  if (e.key === "Escape" || e.key === "Backspace") { e.preventDefault(); history.back(); return; }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const items = [...openPanelEl.querySelectorAll(".item")]; if (!items.length) return;
+    e.preventDefault();
+    const i = items.indexOf(document.activeElement);
+    const n = Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+    items[n].focus(); items[n].scrollIntoView({ block: "nearest" });
+  }
+}, true);
+function bindCard(cardId, panelId, render) {
+  const c = document.getElementById(cardId);
+  const go = () => openPanel(panelId, c, render);
+  c.addEventListener("click", go);
+  c.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+}
+const openDetail = () => openPanel("detail", document.getElementById("weather-card"));
+bindCard("weather-card", "detail");
 
 /* ---------- Daily verse ---------- */
 async function loadVerse() {
@@ -329,6 +389,38 @@ async function loadYouTube() {
 }
 
 /* ---------- Calendar ---------- */
+let CAL = null;
+function untilText(iso) {
+  const m = Math.round((Date.parse(iso) - Date.now()) / 60000);
+  if (m <= 0) return "";
+  if (m < 60) return `Starts in ${m} min`;
+  const h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d >= 1 ? `Starts in ${d} day${d > 1 ? "s" : ""}` : `Starts in ${h}h ${m % 60}m`;
+}
+function renderCalDetail() {
+  const list = document.getElementById("cal-list"), side = document.getElementById("cal-side");
+  const week = (CAL && CAL.week) || [];
+  if (!week.length) { list.innerHTML = `<div class="empty">Nothing on the calendar this week</div>`; side.innerHTML = ""; return; }
+  let html = "", last = "";
+  week.forEach((e, i) => {
+    if (e.day !== last) { html += `<div class="pday">${esc(e.dateLabel)}</div>`; last = e.day; }
+    html += `<button class="item" data-i="${i}"><span class="tm">${esc(e.time)}</span><span class="nm">${esc(e.title)}</span></button>`;
+  });
+  list.innerHTML = html;
+  const show = (e) => {
+    const dur = e.minutes ? (e.minutes >= 60 ? `${Math.floor(e.minutes / 60)}h${e.minutes % 60 ? " " + (e.minutes % 60) + "m" : ""}` : `${e.minutes} min`) : "";
+    side.innerHTML = `<h3>${esc(e.title)}</h3><div>${esc(e.dateLabel)}</div>` +
+      `<div>${e.allDay ? "All day" : `${esc(e.time)} – ${esc(e.endTime)}${dur ? " · " + dur : ""}`}</div>` +
+      (e.where ? `<div class="m">${esc(e.where)}</div>` : "") +
+      `<div class="m">Calendar: ${esc(e.cal)}</div>` +
+      (e.notes ? `<div class="m" style="font-size:22px">${esc(e.notes)}</div>` : "") +
+      `<div class="foot">${e.past ? "Already ended" : esc(untilText(e.startIso))}</div>`;
+  };
+  list.querySelectorAll(".item").forEach(b => { const e = week[+b.dataset.i]; b.addEventListener("focus", () => show(e)); b.addEventListener("click", () => show(e)); });
+  show(week[0]);
+}
+bindCard("today-card", "cal-detail", renderCalDetail);
+bindCard("fuel-card", "fuel-detail", renderFuelDetail);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 async function loadCalendar() {
   const box = document.getElementById("events");
@@ -337,6 +429,7 @@ async function loadCalendar() {
     const r = await fetch(`${CONFIG.calendarUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     const c = await r.json();
+    CAL = c;
     let html = c.today.length
       ? c.today.slice(0, 7).map(e => `<div class="ev${e.past ? " past" : ""}"><span class="tm">${esc(e.time)}</span><span>${esc(e.title)}</span></div>`).join("")
       : `<div class="empty">Nothing on the calendar today</div>`;
@@ -359,6 +452,31 @@ function tick() {
 
 /* ---------- Fuel ---------- */
 const statBox = (v, k) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+let FUEL = null;
+function renderFuelDetail() {
+  const f = FUEL;
+  const macros = document.getElementById("fuel-macros"), chart = document.getElementById("fuel-chart"), list = document.getElementById("fuel-list"), side = document.getElementById("fuel-side");
+  if (!f) { macros.innerHTML = `<div class="empty">Fuel data unavailable</div>`; list.innerHTML = side.innerHTML = chart.innerHTML = ""; return; }
+  const bar = (label, v, g, unit, color) => `<div class="mrow"><span>${label}</span><span>${v}${unit} / ${g}${unit}</span></div><div class="bar"><span style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:${color}"></span></div>`;
+  macros.innerHTML = bar("Calories", f.caloriesToday, f.calGoal, "", "#EF9F27") + bar("Protein", f.proteinToday, f.proteinGoal, "g", "#5DCAA5") + bar("Carbs", f.carbsToday, f.carbGoal, "g", "#85B7EB") + bar("Fat", f.fatToday, f.fatGoal, "g", "#ED93B1");
+  const max = Math.max(1, ...f.week.map(d => d.calories));
+  chart.innerHTML = f.week.map((d, i) => `<div class="${i === f.week.length - 1 ? "now" : ""}"><span>${d.calories || ""}</span><i style="height:${d.calories / max * 100}%"></i><span>${esc(d.weekday)}</span></div>`).join("");
+  let html = `<div class="pday">Meals today</div>`;
+  html += f.meals.length ? f.meals.map((m, i) => `<button class="item" data-k="m${i}"><span class="nm">${esc(m.name)}</span><span class="rt">${m.calories} cal</span></button>`).join("") : `<div class="empty">No meals logged yet today</div>`;
+  html += `<div class="pday">Workouts this week</div>`;
+  html += f.workouts.length ? f.workouts.map((w, i) => `<button class="item" data-k="w${i}"><span class="nm">${esc(w.weekday)} · ${w.exercises.length} exercises</span></button>`).join("") : `<div class="empty">No workouts logged this week</div>`;
+  list.innerHTML = html;
+  const weightLine = f.weight != null ? `<div class="m" style="margin-top:auto">Weight ${f.weight}${f.weightChange30 != null ? ` · ${f.weightChange30 > 0 ? "+" : ""}${f.weightChange30} in 30 days` : ""}</div>` : `<div class="m" style="margin-top:auto">${esc(f.insight)}</div>`;
+  const showMeal = (m) => side.innerHTML = `<h3>${esc(m.name)}</h3><div class="m">${esc(m.time || "")}${m.serving ? " · " + esc(m.serving) : ""}</div><div>${m.calories} cal</div><div>Protein ${m.protein}g</div><div>Carbs ${m.carbs}g</div><div>Fat ${m.fat}g</div>` + weightLine;
+  const showWorkout = (w) => side.innerHTML = `<h3>${esc(w.weekday)} workout</h3>` + w.exercises.slice(0, 8).map(x => `<div style="font-size:23px">${esc(x.name)} <span class="m">${x.sets.length ? esc(x.sets.length + " sets · " + x.sets[0]) : esc(x.notes)}</span></div>`).join("") + weightLine;
+  list.querySelectorAll(".item").forEach(b => {
+    const k = b.dataset.k, idx = +k.slice(1);
+    const fn = () => k[0] === "m" ? showMeal(f.meals[idx]) : showWorkout(f.workouts[idx]);
+    b.addEventListener("focus", fn); b.addEventListener("click", fn);
+  });
+  if (f.meals.length) showMeal(f.meals[0]); else if (f.workouts.length) showWorkout(f.workouts[0]); else side.innerHTML = `<div class="m">${esc(f.insight)}</div>`;
+}
+
 function fuelKey() {
   const m = START_HASH.match(/k=([^&]+)/);
   if (m) { try { localStorage.setItem("fuel_key", m[1]); } catch (e) {} history.replaceState({}, "", location.pathname + location.search); return m[1]; }
@@ -373,6 +491,7 @@ async function loadFuel() {
     const r = await fetch(`${CONFIG.fuelUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     const f = await r.json();
+    FUEL = f;
     grid.innerHTML =
       statBox(f.streak, "Day streak") +
       statBox(f.workoutsThisWeek, "Workouts this week") +
