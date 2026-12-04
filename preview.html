@@ -587,7 +587,7 @@ function initSpotifyPlayer() {
   });
   player.addListener("ready", ({ device_id }) => { deviceId = device_id; setNow("Spotify ready"); });
   player.addListener("not_ready", () => { deviceId = null; });
-  player.addListener("authentication_error", () => setNow("Spotify login expired. Reconnect."));
+  player.addListener("authentication_error", () => showSpotifyConnect("Reconnect Spotify"));
   player.addListener("account_error", () => setNow("Spotify needs Premium."));
   player.addListener("playback_error", e => console.warn(e));
   player.connect();
@@ -680,17 +680,25 @@ loadYouTube(); setInterval(loadYouTube, 15 * 60 * 1000);
 loadVerse(); setInterval(loadVerse, 5 * 60 * 1000);
 loadAqi(); setInterval(loadAqi, 30 * 60 * 1000);
 resetIdle();
-handleSpotifyRedirect().then(() => {
-  if (!spotifyRefresh && !spotifyToken) setNow("");
-  if (spotifyRefresh || spotifyToken) {
-    const s = document.createElement("script");
-    s.src = "https://sdk.scdn.co/spotify-player.js";
-    document.body.appendChild(s);
-  } else {
+function showSpotifyConnect(msg) {
+  ["sp_access", "sp_refresh", "sp_expiry"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  spotifyToken = spotifyRefresh = null; spotifyExpiry = 0;
+  if (!document.getElementById("spotify-btn")) {
     const b = document.createElement("button");
     b.id = "spotify-btn"; b.textContent = "Connect Spotify";
     b.onclick = spotifyLogin;
     document.getElementById("apps").appendChild(b);
+  }
+  setNow(msg || "");
+}
+handleSpotifyRedirect().then(async () => {
+  // A saved sign-in that no longer works (expired, or replaced on another device) brings the button back.
+  if ((spotifyRefresh || spotifyToken) && await getSpotifyToken()) {
+    const s = document.createElement("script");
+    s.src = "https://sdk.scdn.co/spotify-player.js";
+    document.body.appendChild(s);
+  } else {
+    showSpotifyConnect("");
   }
 });
 </script>
