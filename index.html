@@ -90,8 +90,8 @@ const CONFIG = {
   spotifyClientId: "e84b656535cb4dc99ed0b5f8fc2a3547",
   playlistUri: "spotify:playlist:5SDPei4m0IuABIYRsDJcBC",
 
-  // Fuel stats endpoint (optional), returns JSON
-  fuelUrl: "",
+  // Fuel stats endpoint. The key is passed once as #k=... in the start URL and kept on the device.
+  fuelUrl: "https://jqavoockhcufyjyxhutd.supabase.co/functions/v1/tv-dashboard-stats",
 
   // Optional photo URLs per weather theme (photos you have rights to)
   photos: { clear: "", cloudy: "", rain: "", snow: "", storm: "", fog: "" },
@@ -179,21 +179,26 @@ function tick() {
 
 /* ---------- Fuel ---------- */
 const statBox = (v, k) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+function fuelKey() {
+  const m = location.hash.match(/k=([^&]+)/);
+  if (m) { try { localStorage.setItem("fuel_key", m[1]); } catch (e) {} history.replaceState({}, "", location.pathname + location.search); return m[1]; }
+  try { return localStorage.getItem("fuel_key"); } catch (e) { return null; }
+}
+const FUEL_KEY = fuelKey();
 async function loadFuel() {
   const grid = document.getElementById("fuel-grid");
-  if (!CONFIG.fuelUrl) {
-    grid.innerHTML = statBox("—", "Connect fuelUrl in CONFIG");
-    document.getElementById("insight").textContent = "Fuel stats appear here once a data endpoint is connected.";
-    return;
-  }
+  const ins = document.getElementById("insight");
+  if (!FUEL_KEY) { grid.innerHTML = statBox("—", "Fuel not linked on this screen"); ins.textContent = ""; return; }
   try {
-    const f = await (await fetch(CONFIG.fuelUrl)).json();
+    const r = await fetch(`${CONFIG.fuelUrl}?k=${encodeURIComponent(FUEL_KEY)}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const f = await r.json();
     grid.innerHTML =
-      statBox(f.streak ?? "—", "Day streak") +
-      statBox(f.workoutsThisWeek ?? "—", "Workouts this week") +
-      statBox(`${f.proteinToday ?? "—"}g`, `Protein of ${f.proteinGoal ?? "?"}g`) +
-      statBox(f.caloriesToday ?? "—", "Calories today");
-    if (f.insight) document.getElementById("insight").textContent = f.insight;
+      statBox(f.streak, "Day streak") +
+      statBox(f.workoutsThisWeek, "Workouts this week") +
+      statBox(`${f.proteinToday}g`, `Protein of ${f.proteinGoal}g`) +
+      statBox(f.caloriesToday, `Calories of ${f.calGoal}`);
+    ins.textContent = f.insight || "";
   } catch (e) {
     grid.innerHTML = statBox("—", "Fuel data unavailable");
   }
