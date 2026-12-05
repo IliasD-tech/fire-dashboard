@@ -10,6 +10,8 @@ import android.os.Bundle;
 public class WakeSpotify extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Never start Spotify while the TV is off; it would turn the screen back on.
+        if (HomeRedirect.instance != null && !HomeRedirect.instance.screenOn()) { finish(); return; }
         try {
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                     .setComponent(new ComponentName("com.spotify.tv.android", "com.spotify.tv.android.SpotifyTVActivity"))

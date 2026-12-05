@@ -204,7 +204,7 @@ const CONFIG = {
   lat: 39.6837,
   lon: -75.7497,
   timezone: "America/New_York",
-  idleMs: 5 * 60 * 1000,
+  idleMs: 20 * 1000,
   sleepMs: 2 * 60 * 60 * 1000, // no button presses for this long: pause music and turn the TV off
 
   // Spotify (from developer.spotify.com/dashboard)
@@ -646,6 +646,7 @@ async function pauseLofi() {
 }
 async function startLofi(manual) {
   if (!spotifyRefresh && !spotifyToken) return;
+  if (!manual && !(await tvAwake())) return;
   try {
     const st = await spotifyApi("/me/player");
     if (st && st.status === 200) { const j = await st.json(); if (j.is_playing) { setNow("Playing lofi"); return; } }
@@ -737,8 +738,29 @@ function drawViz(ts) {
 }
 const TV_SLEEP = "intent:#Intent;launchFlags=0x10000000;component=com.iliasd.tvhome/.GoToSleep;end";
 let lastInput = Date.now(), asleep = false;
-function enterIdle() {
+// The page keeps running while the TV is off. The TV helper app says whether the screen is on, so the
+// dashboard never starts music (which turns the TV back on) while you've switched it off.
+let tvOn = true;
+async function tvAwake() {
+  try {
+    const c = new AbortController(); setTimeout(() => c.abort(), 2500);
+    const r = await fetch("http://127.0.0.1:8765/state", { cache: "no-store", signal: c.signal });
+    return (await r.json()).awake !== false;
+  } catch (e) { return true; } // helper not reachable: behave as before
+}
+async function checkTv() {
+  const on = await tvAwake();
+  if (on === tvOn) return;
+  tvOn = on;
+  if (!on) {                     // just turned off: stop the music and the idle screen
+    clearTimeout(idleTimer);
+    if (document.body.classList.contains("idle")) exitIdle(); else pauseLofi();
+  } else resetIdle();             // just turned on: start counting from now
+}
+setInterval(checkTv, 15000);
+async function enterIdle() {
   if (asleep) return; // TV was put to sleep; wait for a button press before playing again
+  if (!(await tvAwake())) { tvOn = false; return; }
   document.body.classList.add("idle");
   if (!vizRunning) { vizRunning = true; requestAnimationFrame(drawViz); }
   startLofi();
@@ -754,7 +776,7 @@ function goToSleep() {
   if (document.body.classList.contains("idle")) exitIdle(); else pauseLofi();
   setTimeout(() => { location.href = TV_SLEEP; }, 1500); // give the pause a moment to reach Spotify
 }
-setInterval(() => { if (!asleep && Date.now() - lastInput > CONFIG.sleepMs) goToSleep(); }, 30000);
+setInterval(() => { if (!asleep && tvOn && Date.now() - lastInput > CONFIG.sleepMs) goToSleep(); }, 30000);
 function resetIdle() {
   lastInput = Date.now();
   asleep = false;
