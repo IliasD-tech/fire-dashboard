@@ -38,8 +38,9 @@ class ScreenState extends Thread {
                     android.util.Log.d("TVHome", "state asked: " + first + " awake=" + awake());
                     boolean preflight = first != null && first.startsWith("OPTIONS");
                     HomeRedirect hr = HomeRedirect.instance;
+                    if (hr != null && first != null && first.contains("glass=1")) hr.glassUntil = android.os.SystemClock.elapsedRealtime() + 1500;
                     String fr = hr == null ? "" : hr.front.replaceAll("[^A-Za-z0-9._-]", "");
-                    String body = preflight ? "" : "{\"awake\":" + awake() + ",\"front\":\"" + fr + "\"}";
+                    String body = preflight ? "" : "{\"awake\":" + awake() + ",\"front\":\"" + fr + "\",\"back\":" + (hr == null ? 0 : hr.backPresses) + "}";
                     String resp = (preflight ? "HTTP/1.1 204 No Content\r\n" : "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n")
                             + "Access-Control-Allow-Origin: " + ORIGIN + "\r\n"
                             + "Access-Control-Allow-Methods: GET\r\n"

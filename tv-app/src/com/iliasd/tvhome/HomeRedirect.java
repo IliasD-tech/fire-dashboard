@@ -9,6 +9,7 @@ import android.content.IntentFilter;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
 
 // Fire OS won't let another app be the home screen. This service watches for Amazon's home screen
@@ -26,7 +27,11 @@ public class HomeRedirect extends AccessibilityService {
     ScreenState screenState;
     final Handler h = new Handler(Looper.getMainLooper());
     volatile String front = "";
-    boolean userOpenedSpotify; // opened from the dashboard's Open Spotify button: leave it on screen
+    boolean userOpenedSpotify;
+    // The dashboard's glass player can't see the remote's Back button inside Fully, so while it's up
+    // (the page checks in several times a second) the helper takes Back and counts it for the page.
+    volatile long glassUntil;
+    volatile int backPresses; // opened from the dashboard's Open Spotify button: leave it on screen
     String homeClass = ""; // the launcher's home screen activity; its other screens (Settings, Your Apps) are left alone
     long lastStart;
     long wakeUntil; // while WakeSpotify is giving Spotify time to start, don't bounce it
@@ -45,6 +50,14 @@ public class HomeRedirect extends AccessibilityService {
     void returnToFullyIn(long ms) {
         wakeUntil = SystemClock.elapsedRealtime() + ms + 500;
         h.postDelayed(new Runnable() { @Override public void run() { if (screenOn()) startFully(); } }, ms);
+    }
+
+    @Override protected boolean onKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && FULLY.equals(front) && SystemClock.elapsedRealtime() < glassUntil) {
+            if (e.getAction() == KeyEvent.ACTION_UP) { backPresses++; glassUntil = 0; }
+            return true;
+        }
+        return false;
     }
 
     boolean screenOn() {
