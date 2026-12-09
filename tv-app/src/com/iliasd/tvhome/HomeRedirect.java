@@ -25,7 +25,8 @@ public class HomeRedirect extends AccessibilityService {
     static HomeRedirect instance;
     ScreenState screenState;
     final Handler h = new Handler(Looper.getMainLooper());
-    String front = "";
+    volatile String front = "";
+    boolean userOpenedSpotify; // opened from the dashboard's Open Spotify button: leave it on screen
     String homeClass = ""; // the launcher's home screen activity; its other screens (Settings, Your Apps) are left alone
     long lastStart;
     long wakeUntil; // while WakeSpotify is giving Spotify time to start, don't bounce it
@@ -74,7 +75,8 @@ public class HomeRedirect extends AccessibilityService {
         if (!c.contains(".") || c.startsWith("android.widget.") || c.startsWith("android.view.")) return;
         // The dashboard starts lofi on Spotify in the background, and Spotify jumps to the front when
         // playback starts. If Spotify came up straight over the dashboard, put the dashboard back.
-        if (SPOTIFY.equals(p) && FULLY.equals(front) && SystemClock.elapsedRealtime() > wakeUntil) {
+        if (!SPOTIFY.equals(p) && !getPackageName().equals(p)) userOpenedSpotify = false;
+        if (SPOTIFY.equals(p) && FULLY.equals(front) && !userOpenedSpotify && SystemClock.elapsedRealtime() > wakeUntil) {
             android.util.Log.i("TVHome", "Spotify over dashboard, returning");
             returnToFullyIn(1500);
         }
