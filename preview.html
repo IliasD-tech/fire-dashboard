@@ -758,7 +758,6 @@ async function checkTv() {
   } else resetIdle();             // just turned on: start counting from now
 }
 setInterval(checkTv, 15000);
-setTimeout(async () => { try { const r = await fetch("http://127.0.0.1:8765/state", { cache: "no-store" }); setNow("TEST screen check: " + await r.text()); } catch (e) { setNow("TEST screen check failed: " + e); } }, 4000);
 async function enterIdle() {
   if (asleep) return; // TV was put to sleep; wait for a button press before playing again
   if (!(await tvAwake())) { tvOn = false; return; }
