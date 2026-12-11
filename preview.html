@@ -709,6 +709,7 @@ async function startLofi(manual) {
     if (!r || !r.ok) { setNow("Spotify unavailable (" + (r ? r.status : "no token") + ")"); return; }
     const { devices } = await r.json();
     const tv = devices.find(d => d.type === "TV") || devices.find(d => /tv|fire|tcl/i.test(d.name));
+    if (!manual && !(await tvAwake())) return;
     if (!tv) {
       if (Date.now() - wokeSpotifyAt > 90000) {
         wokeSpotifyAt = Date.now(); setNow("Starting Spotify…"); location.href = SPOTIFY_WAKE;
@@ -801,8 +802,8 @@ async function tvAwake() {
     const c = new AbortController(); setTimeout(() => c.abort(), 2500);
     const r = await fetch("http://127.0.0.1:8765/state", { cache: "no-store", signal: c.signal });
     const j = await r.json(); tvFront = j.front || "";
-    return j.awake !== false;
-  } catch (e) { return true; } // helper not reachable: behave as before
+    return j.awake === true;
+  } catch (e) { return false; } // helper not reachable: treat the TV as off, never start music blind
 }
 async function checkTv() {
   const on = await tvAwake();
